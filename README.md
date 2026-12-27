@@ -15,8 +15,8 @@ src/lib/ (db, auth, templates, enqueue, email)
 2. `npm install`
 3. `npx prisma generate && npx prisma db push`
 4. `npm run dev`
-5. Cron every 5 min: `curl -X POST $APP_URL/api/cron/process-queue -H "x-cron-secret: $CRON_SECRET"` (Vercel Cron/Inngest/BullMQ can call same route).
+5. Cron every 1 min (gradual sending ke liye): `curl -X POST $APP_URL/api/cron/process-queue -H "x-cron-secret: $CRON_SECRET"` (Vercel Cron/Inngest/BullMQ can call same route).
 ## Features
-Register creates workspace + welcome/inquiry/review sequences. Contacts add/CSV import. Webhook lead capture triggers welcome (or inquiry with `"sequence":"inquiry"`). Variables {{first_name}} {{business_name}}. Queue retries 3x, skips unsubscribed. Tracking pixel + click redirect, unsubscribe appended. Dashboard contacts/sent/open/click/pending.
+Register creates workspace + welcome/inquiry/review sequences. Upload & Send workflow: Google Sheet link (Anyone with the link) or CSV upload with columns name,email,type (welcome/inquiry/review); Settings mein Sender Name/Email save; wapas Upload & Send par Send button -> saare ready clients scheduled_emails queue mein, har email configurable gap (10s-5min, default 1 min) se ahista ahista; dobara Send se duplicate nahi (campaignQueuedAt), nayi sheet upload ready reset kar deti hai. Webhook lead capture triggers welcome (or inquiry with `"sequence":"inquiry"`). Variables {{first_name}} {{business_name}}. Queue retries 3x, skips unsubscribed. Tracking pixel + click redirect, unsubscribe appended. Dashboard contacts/sent/open/click/pending.
 ## Limitations
-MVP: no email verification/domain SPF-DKIM setup (configure in Resend/SES), simple CSV parser (no quoted commas), no password reset, no billing/roles, tracking approximate (Apple Mail privacy), verify sender domain before production, add rate limits/captcha on public webhook for scale.
+MVP: no email verification/domain SPF-DKIM setup (configure in Resend/SES), Google Sheet must be link-shared (no private-sheet OAuth yet), no password reset, no billing/roles, tracking approximate (Apple Mail privacy), verify sender domain before production, add rate limits/captcha on public webhook for scale.

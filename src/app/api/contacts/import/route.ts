@@ -1,6 +1,22 @@
-import {NextResponse} from 'next/server';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';
+import {NextResponse} from 'next/server';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';import {rowsToContacts,googleSheetCsvUrl} from '@/lib/csv';
 export async function POST(req:Request){const s=await getSession();if(!s)return NextResponse.json({error:'Unauthorized'},{status:401});
- const text=await req.text();const lines=text.trim().split(/\r?\n/);const head=lines[0].toLowerCase().split(',').map(x=>x.trim());let imported=0;
- for(const line of lines.slice(1)){const v=line.split(',').map(x=>x.trim());const row:any={};head.forEach((h,i)=>row[h]=v[i]);if(!row.email)continue;
- await db.contact.upsert({where:{workspaceId_email:{workspaceId:s.workspaceId,email:row.email.toLowerCase()}},update:{name:row.name||'',phone:row.phone||'',tags:row.tags||''},create:{workspaceId:s.workspaceId,email:row.email.toLowerCase(),name:row.name||'',phone:row.phone||'',tags:row.tags||''}});imported++;}
- return NextResponse.json({imported});}
+ let text='';
+ if((req.headers.get('content-type')||'').includes('application/json')){
+   const b=await req.json().catch(()=>({}));
+   const url=googleSheetCsvUrl(b.sheetUrl||'');
+   if(!url)return NextResponse.json({error:'Valid Google Sheet link dein (docs.google.com/spreadsheets/...)'},{status:400});
+   const r=await fetch(url,{redirect:'follow'});
+   if(!r.ok)return NextResponse.json({error:'Sheet open nahi hui. Share setting "Anyone with the link" kar dein.'},{status:400});
+   text=await r.text();
+   if(text.trimStart().startsWith('<'))return NextResponse.json({error:'Sheet public nahi hai. Share: Anyone with the link -> Viewer.'},{status:400});
+ } else text=await req.text();
+ const rows=rowsToContacts(text);
+ if(!rows.length)return NextResponse.json({error:'Koi valid row nahi mili. Columns: name, email, type (welcome/inquiry/review)'},{status:400});
+ let imported=0;
+ for(const row of rows){
+  // campaignQueuedAt reset: nayi sheet upload = dobara Send ke liye ready
+  await db.contact.upsert({where:{workspaceId_email:{workspaceId:s.workspaceId,email:row.email}},
+   update:{name:row.name,phone:row.phone,tags:row.tags,emailType:row.emailType,campaignQueuedAt:null},
+   create:{workspaceId:s.workspaceId,email:row.email,name:row.name,phone:row.phone,tags:row.tags,emailType:row.emailType}});
+  imported++;}
+ return NextResponse.json({imported,message:`${imported} clients upload ho gaye. Ab Settings check karke Send dabayein.`});}

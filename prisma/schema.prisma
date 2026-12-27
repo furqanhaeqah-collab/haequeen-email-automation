@@ -60,6 +60,8 @@ model Contact {
   phone            String           @default("")
   status           ContactStatus    @default(subscribed)
   tags             String           @default("")
+  emailType        String           @default("welcome")
+  campaignQueuedAt DateTime?
   unsubscribeToken String           @unique @default(cuid())
   createdAt        DateTime         @default(now())
   scheduled        ScheduledEmail[]
