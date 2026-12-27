@@ -1,11 +1,115 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "mysql" url = env("DATABASE_URL") }
-enum ContactStatus { subscribed unsubscribed }
-enum SequenceType { welcome inquiry review }
-enum EmailStatus { pending sent failed skipped }
-model Workspace { id String @id @default(cuid()) name String businessName String @default("") fromEmail String @default("") replyToEmail String @default("") webhookSecret String @default(cuid()) createdAt DateTime @default(now()) users User[] contacts Contact[] sequences Sequence[] scheduled ScheduledEmail[] }
-model User { id String @id @default(cuid()) workspaceId String workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade) email String @unique passwordHash String name String @default("") createdAt DateTime @default(now()) @@index([workspaceId]) }
-model Contact { id String @id @default(cuid()) workspaceId String workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade) name String @default("") email String phone String @default("") status ContactStatus @default(subscribed) tags String @default("") unsubscribeToken String @unique @default(cuid()) createdAt DateTime @default(now()) scheduled ScheduledEmail[] @@unique([workspaceId,email]) @@index([workspaceId,status]) }
-model Sequence { id String @id @default(cuid()) workspaceId String workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade) type SequenceType name String enabled Boolean @default(true steps SequenceStep[] createdAt DateTime @default(now()) @@unique([workspaceId,type]) }
-model SequenceStep { id String @id @default(cuid()) sequenceId String sequence Sequence @relation(fields:[sequenceId],references:[id],onDelete:Cascade) stepOrder Int delayMinutes Int subject String body String @@unique([sequenceId,stepOrder]) }
-model ScheduledEmail { id String @id @default(cuid()) workspaceId String workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade) contactId String contact Contact @relation(fields:[contactId],references:[id],onDelete:Cascade) subject String body String sendAt DateTime status EmailStatus @default(pending) attempts Int @default(0) sentAt DateTime? openedAt DateTime? clickedAt DateTime? error String? @db.Text createdAt DateTime @default(now()) @@index([status,sendAt]) @@index([workspaceId,status]) }
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContactStatus {
+  subscribed
+  unsubscribed
+}
+
+enum SequenceType {
+  welcome
+  inquiry
+  review
+}
+
+enum EmailStatus {
+  pending
+  sent
+  failed
+  skipped
+}
+
+model Workspace {
+  id            String           @id @default(cuid())
+  name          String
+  businessName  String           @default("")
+  fromEmail     String           @default("")
+  replyToEmail  String           @default("")
+  webhookSecret String           @default(cuid())
+  createdAt     DateTime         @default(now())
+  users         User[]
+  contacts      Contact[]
+  sequences     Sequence[]
+  scheduled     ScheduledEmail[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email        String    @unique
+  passwordHash String
+  name         String    @default("")
+  createdAt    DateTime  @default(now())
+
+  @@index([workspaceId])
+}
+
+model Contact {
+  id               String           @id @default(cuid())
+  workspaceId      String
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name             String           @default("")
+  email            String
+  phone            String           @default("")
+  status           ContactStatus    @default(subscribed)
+  tags             String           @default("")
+  unsubscribeToken String           @unique @default(cuid())
+  createdAt        DateTime         @default(now())
+  scheduled        ScheduledEmail[]
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId, status])
+}
+
+model Sequence {
+  id          String         @id @default(cuid())
+  workspaceId String
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  type        SequenceType
+  name        String
+  enabled     Boolean        @default(true)
+  steps       SequenceStep[]
+  createdAt   DateTime       @default(now())
+
+  @@unique([workspaceId, type])
+}
+
+model SequenceStep {
+  id           String   @id @default(cuid())
+  sequenceId   String
+  sequence     Sequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  stepOrder    Int
+  delayMinutes Int
+  subject      String
+  body         String   @db.Text
+
+  @@unique([sequenceId, stepOrder])
+}
+
+model ScheduledEmail {
+  id          String      @id @default(cuid())
+  workspaceId String
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contactId   String
+  contact     Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  subject     String
+  body        String      @db.Text
+  sendAt      DateTime
+  status      EmailStatus @default(pending)
+  attempts    Int         @default(0)
+  sentAt      DateTime?
+  openedAt    DateTime?
+  clickedAt   DateTime?
+  error       String?     @db.Text
+  createdAt   DateTime    @default(now())
+
+  @@index([status, sendAt])
+  @@index([workspaceId, status])
+}
