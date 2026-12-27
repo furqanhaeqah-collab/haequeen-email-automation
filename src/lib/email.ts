@@ -1,6 +1,6 @@
 import {Resend} from 'resend'; import nodemailer from 'nodemailer';
 export async function sendEmail(o:{from:string,replyTo?:string,to:string,subject:string,html:string}){
- if(process.env.EMAIL_PROVIDER==='smtp'){const t=nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}});await t.sendMail({...o,replyTo:o.replyTo});return;}
+ if(process.env.EMAIL_PROVIDER==='smtp'){const t=nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}});await t.sendMail({from:o.from,to:o.to,subject:o.subject,html:o.html,replyTo:o.replyTo});return;}
  if(!process.env.RESEND_API_KEY)throw new Error('RESEND_API_KEY missing');
- const r=new Resend(process.env.RESEND_API_KEY);const {error}=await r.emails.send({from:o.from,to:o.to,subject:o.subject,html:o.html,replyTo:o.replyTo});if(error)throw new Error(error.message);}
+ const r=new Resend(process.env.RESEND_API_KEY);const {error}=await r.emails.send({from:o.from,to:o.to,subject:o.subject,html:o.html,reply_to:o.replyTo});if(error)throw new Error(error.message);}
 export function emailHtml(body:string,id:string,token:string){const app=process.env.APP_URL||'http://localhost:3000';const linked=body.replace(/https?:\/\/[^\s]+/g,u=>`<a href="${app}/api/track/click/${id}?url=${encodeURIComponent(u)}">${u}</a>`);return `<div style="font-family:Arial,sans-serif;line-height:1.6">${linked.replace(/\n/g,'<br>')}<hr><p style="font-size:12px;color:#666"><a href="${app}/api/unsubscribe/${token}">Unsubscribe</a></p><img src="${app}/api/track/open/${id}" width="1" height="1" alt=""></div>`;}

@@ -1,1 +1,38 @@
-{"name":"haequeen-email-automation","version":"0.1.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","db:push":"prisma db push","db:generate":"prisma generate","db:seed":"tsx prisma/seed.ts"},"dependencies":{"next":"14.2.5","react":"18.3.1","react-dom":"18.3.1","@prisma/client":"5.18.0","bcryptjs":"2.4.3","jose":"5.6.3","lucide-react":"0.427.0","nodemailer":"6.9.14","resend":"3.5.0","zod":"3.23.8"},"devDependencies":{"typescript":"5.5.4","@types/node":"20.14.12","@types/react":"18.3.3","@types/bcryptjs":"2.4.6","@types/nodemailer":"6.4.15","prisma":"5.18.0","tsx":"4.16.5","tailwindcss":"3.4.10","postcss":"8.4.40","autoprefixer":"10.4.20"}}
+{
+  "name": "haequeen-email-automation",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:push": "prisma db push",
+    "db:generate": "prisma generate",
+    "db:seed": "tsx prisma/seed.ts",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@prisma/client": "5.18.0",
+    "bcryptjs": "2.4.3",
+    "jose": "5.6.3",
+    "lucide-react": "0.427.0",
+    "nodemailer": "6.9.14",
+    "resend": "3.5.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "5.5.4",
+    "@types/node": "20.14.12",
+    "@types/react": "18.3.3",
+    "@types/bcryptjs": "2.4.6",
+    "@types/nodemailer": "6.4.15",
+    "prisma": "5.18.0",
+    "tsx": "4.16.5",
+    "tailwindcss": "3.4.10",
+    "postcss": "8.4.40",
+    "autoprefixer": "10.4.20"
+  }
+}

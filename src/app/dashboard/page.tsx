@@ -34,10 +34,10 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
   </section>
   <section className='grid md:grid-cols-2 gap-4'>
    <div className='card'><h2 className='font-bold text-lg mb-3'>Recent clients</h2>
-    {recent.length?recent.map(c=><p key={c.id} className='py-1' style={{fontFamily:'Arial'}}>{c.name||'—'} · {c.email} · <b>{c.emailType}</b></p>):<p style={{fontFamily:'Arial'}}>Abhi koi client nahi — pehli sheet upload karein 👑</p>}
+    {recent.length?recent.map((c:any)=><p key={c.id} className='py-1' style={{fontFamily:'Arial'}}>{c.name||'—'} · {c.email} · <b>{c.emailType}</b></p>):<p style={{fontFamily:'Arial'}}>Abhi koi client nahi — pehli sheet upload karein 👑</p>}
    </div>
    <div className='card'><h2 className='font-bold text-lg mb-3'>Latest emails</h2>
-    {queue.length?queue.map(e=><p key={e.id} className='py-1' style={{fontFamily:'Arial'}}>{e.contact.email} · {e.status} · {e.subject}</p>):<p style={{fontFamily:'Arial'}}>Queue khaali hai — Send dabane par yahan nazar ayegi.</p>}
+    {queue.length?queue.map((e:any)=><p key={e.id} className='py-1' style={{fontFamily:'Arial'}}>{e.contact.email} · {e.status} · {e.subject}</p>):<p style={{fontFamily:'Arial'}}>Queue khaali hai — Send dabane par yahan nazar ayegi.</p>}
    </div>
   </section>
  </main></div>;}
