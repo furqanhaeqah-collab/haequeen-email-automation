@@ -1,0 +1,1 @@
+import {db} from '@/lib/db';export async function GET(_:Request,{params}:{params:{id:string}}){await db.scheduledEmail.updateMany({where:{id:params.id,openedAt:null},data:{openedAt:new Date()}});const px=Buffer.from('R0lGODlhAQABAAAAACw=','base64');return new Response(px,{headers:{'Content-Type':'image/gif','Cache-Control':'no-store'}});}

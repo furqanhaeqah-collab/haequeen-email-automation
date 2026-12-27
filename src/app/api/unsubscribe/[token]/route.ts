@@ -1,0 +1,1 @@
+import {db} from '@/lib/db';export async function GET(_:Request,{params}:{params:{token:string}}){await db.contact.updateMany({where:{unsubscribeToken:params.token},data:{status:'unsubscribed'}});return new Response('<h1>You are unsubscribed.</h1>',{headers:{'Content-Type':'text/html'}});}

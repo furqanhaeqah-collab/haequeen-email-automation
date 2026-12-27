@@ -1,0 +1,5 @@
+import {redirect} from 'next/navigation';import Nav from '@/components/Nav';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';
+export default async function Page(){const s=await getSession();if(!s)redirect('/login');
+ const [contacts,sent,opened,clicked,pending]=await Promise.all([db.contact.count({where:{workspaceId:s.workspaceId}}),db.scheduledEmail.count({where:{workspaceId:s.workspaceId,status:'sent'}}),db.scheduledEmail.count({where:{workspaceId:s.workspaceId,openedAt:{not:null}}}),db.scheduledEmail.count({where:{workspaceId:s.workspaceId,clickedAt:{not:null}}}),db.scheduledEmail.count({where:{workspaceId:s.workspaceId,status:'pending'}})]);
+ const pct=(n:number)=>sent?Math.round(n/sent*100)+'%':'0%';
+ return <div className='flex'><Nav/><main className='flex-1 p-8'><h1 className='text-3xl font-bold mb-6'>Dashboard</h1><div className='grid md:grid-cols-5 gap-4'>{[['Contacts',contacts],['Emails sent',sent],['Open rate',pct(opened)],['Click rate',pct(clicked)],['Pending',pending]].map(([l,v])=><div key={l} className='card'><p className='text-sm text-gray-500'>{l}</p><p className='text-3xl font-bold'>{v}</p></div>)}</div></main></div>;}

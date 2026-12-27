@@ -1,0 +1,1 @@
+import Link from 'next/link';export default function Home(){return <main className='max-w-3xl mx-auto p-10'><h1 className='text-4xl font-bold'>Simple email automation for small businesses</h1><p className='my-4'>Welcome, follow-up and review emails without the complexity.</p><Link className='btn' href='/register'>Start free</Link> <Link href='/login'>Login</Link></main>;}

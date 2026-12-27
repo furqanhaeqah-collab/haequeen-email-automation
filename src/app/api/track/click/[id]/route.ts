@@ -1,0 +1,1 @@
+import {db} from '@/lib/db';import {NextResponse} from 'next/server';export async function GET(req:Request,{params}:{params:{id:string}}){await db.scheduledEmail.updateMany({where:{id:params.id,clickedAt:null},data:{clickedAt:new Date()}});const url=new URL(req.url).searchParams.get('url')||'/';return NextResponse.redirect(url);}
