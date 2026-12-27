@@ -14,7 +14,7 @@ export default function Page(){const [rows,setRows]=useState<any[]>([]);
    <span className='icon-badge'><I size={20}/></span>
    <h2 className='font-bold text-xl mt-3'>{r.name}</h2>
    <p className='text-sm mt-1' style={{fontFamily:'Arial'}}>{DESC[r.type]}</p>
-   {r.steps.map((s:any)=><div key={s.id} className='mt-3 p-3 rounded-xl' style={{background:'#faf1de',fontFamily:'Arial'}}>
+   {r.steps.map((s:any)=><div key={s.id} className='mt-3 p-3 rounded-xl' style={{background:'#e8f0ff',fontFamily:'Arial'}}>
     <p className='text-xs flex items-center gap-1'><Clock size={12}/> Step {s.stepOrder} · {s.delayMinutes>=1440?Math.round(s.delayMinutes/1440)+' din baad':s.delayMinutes>=60?Math.round(s.delayMinutes/60)+' ghante baad':s.delayMinutes+' min'}</p>
     <p className='font-bold text-sm mt-1'>{s.subject}</p><p className='text-sm'>{s.body}</p></div>)}
    <button className={'btn mt-4 '+(r.enabled?'btn-gold':'')} onClick={()=>toggle(r)}>{r.enabled?'● ON hai — band karein':'○ OFF hai — on karein'}</button>
