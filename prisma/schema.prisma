@@ -66,6 +66,8 @@ model Contact {
   tags             String           @default("")
   emailType        String           @default("welcome")
   campaignQueuedAt DateTime?
+  sendAt           DateTime?
+  sendAtError      String    @default("")
   unsubscribeToken String           @unique @default(cuid())
   createdAt        DateTime         @default(now())
   scheduled        ScheduledEmail[]

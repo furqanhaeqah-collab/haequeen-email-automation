@@ -1,3 +1,5 @@
-name,email,type
-Ali Khan,ali@example.com,welcome
-Sara,sara@example.com,review
+name,email,type,send_at
+Ali Khan,ali@example.com,welcome,now
+Sara,sara@example.com,review,2026-12-30 18:00
+Ahmed,ahmed@example.com,inquiry,in 2 days
+Fatima,fatima@example.com,welcome,tomorrow 6pm

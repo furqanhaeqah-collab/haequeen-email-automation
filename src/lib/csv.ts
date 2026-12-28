@@ -1,4 +1,5 @@
-export type SheetRow={name:string;email:string;phone:string;tags:string;emailType:string};
+import {parseSendTime} from './sendtime';
+export type SheetRow={name:string;email:string;phone:string;tags:string;emailType:string;sendAt:Date|null;sendAtError:string;sendAtRaw:string};
 export function normalizeType(v:string):'welcome'|'inquiry'|'review'{
   const t=(v||'').toLowerCase();
   if(t.includes('review'))return 'review';
@@ -21,14 +22,15 @@ export function parseCsv(text:string):string[][]{
 const ALIAS:Record<string,string>={name:'name',client_name:'name','client name':'name',customer:'name',customer_name:'name',
  email:'email',client_email:'email','client email':'email',e_mail:'email',
  phone:'phone',mobile:'phone',whatsapp:'phone',tags:'tags',tag:'tags',
- type:'emailType',email_type:'emailType','email type':'emailType',template:'emailType',sequence:'emailType'};
+ type:'emailType',email_type:'emailType','email type':'emailType',template:'emailType',sequence:'emailType',
+ send_at:'sendAtRaw',sendat:'sendAtRaw','send at':'sendAtRaw',send_time:'sendAtRaw','send time':'sendAtRaw',time:'sendAtRaw',schedule:'sendAtRaw',scheduled_at:'sendAtRaw','kab bhejni hai':'sendAtRaw',timing:'sendAtRaw'};
 export function rowsToContacts(text:string):SheetRow[]{
   const rows=parseCsv(text);if(rows.length<2)return [];
   const head=rows[0].map(h=>ALIAS[h.trim().toLowerCase()]||h.trim().toLowerCase());
   const out:SheetRow[]=[];
   for(const r of rows.slice(1)){const o:any={};head.forEach((h,i)=>o[h]=(r[i]||'').trim());
     if(!o.email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email))continue;
-    out.push({name:o.name||'',email:o.email.toLowerCase(),phone:o.phone||'',tags:o.tags||'',emailType:normalizeType(o.emailType||'')});}
+    const t=parseSendTime(o.sendAtRaw||'');out.push({name:o.name||'',email:o.email.toLowerCase(),phone:o.phone||'',tags:o.tags||'',emailType:normalizeType(o.emailType||''),sendAt:t.date,sendAtError:t.error||'',sendAtRaw:o.sendAtRaw||''});}
   return out;
 }
 // Turn a Google Sheets share link into its CSV export URL. Sheet must be shared "Anyone with the link".
