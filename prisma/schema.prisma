@@ -67,6 +67,8 @@ model Contact {
   emailType        String           @default("welcome")
   campaignQueuedAt DateTime?
   sendAt           DateTime?
+  sendDelayDays    Int?
+  sendTimingExplicit Boolean @default(false)
   sendAtError      String    @default("")
   unsubscribeToken String           @unique @default(cuid())
   createdAt        DateTime         @default(now())

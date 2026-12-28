@@ -1,5 +1,5 @@
 import {parseSendTime} from './sendtime';
-export type SheetRow={name:string;email:string;phone:string;tags:string;emailType:string;sendAt:Date|null;sendAtError:string;sendAtRaw:string};
+export type SheetRow={name:string;email:string;phone:string;tags:string;emailType:string;sendAt:Date|null;sendDelayDays:number|null;sendTimingExplicit:boolean;sendAtError:string;sendAtRaw:string};
 export function normalizeType(v:string):'welcome'|'inquiry'|'review'{
   const t=(v||'').toLowerCase();
   if(t.includes('review'))return 'review';
@@ -23,15 +23,44 @@ const ALIAS:Record<string,string>={name:'name',client_name:'name','client name':
  email:'email',client_email:'email','client email':'email',e_mail:'email',
  phone:'phone',mobile:'phone',whatsapp:'phone',tags:'tags',tag:'tags',
  type:'emailType',email_type:'emailType','email type':'emailType',template:'emailType',sequence:'emailType',
- send_at:'sendAtRaw',sendat:'sendAtRaw','send at':'sendAtRaw',send_time:'sendAtRaw','send time':'sendAtRaw',time:'sendAtRaw',schedule:'sendAtRaw',scheduled_at:'sendAtRaw','kab bhejni hai':'sendAtRaw',timing:'sendAtRaw'};
-export function rowsToContacts(text:string):SheetRow[]{
-  const rows=parseCsv(text);if(rows.length<2)return [];
+ send_at:'sendAtRaw',sendat:'sendAtRaw','send at':'sendAtRaw',send_time:'sendAtRaw','send time':'sendAtRaw',send_timing:'sendAtRaw','send timing':'sendAtRaw',time:'sendAtRaw',schedule:'sendAtRaw',scheduled_at:'sendAtRaw',timing:'sendAtRaw',
+ delay_days:'delayDaysRaw','delay days':'delayDaysRaw',delay:'delayDaysRaw',days_delay:'delayDaysRaw'};
+// Convert any spreadsheet cell value (Excel Date, number, rich text, formula) to text.
+export function cellToText(v:any):string{
+  if(v===null||v===undefined)return '';
+  if(v instanceof Date)return v.toISOString();
+  if(typeof v==='object'){
+    if(v.result!==undefined)return cellToText(v.result);
+    if(Array.isArray(v.richText))return v.richText.map((r:any)=>r.text||'').join('');
+    if(v.text!==undefined)return String(v.text);
+    return '';
+  }
+  return String(v);
+}
+export function gridToContacts(grid:any[][]):SheetRow[]{
+  const rows=grid.map(r=>r.map(cellToText)).filter(r=>r.some(c=>c.trim()!==''));
+  if(rows.length<2)return [];
   const head=rows[0].map(h=>ALIAS[h.trim().toLowerCase()]||h.trim().toLowerCase());
   const out:SheetRow[]=[];
   for(const r of rows.slice(1)){const o:any={};head.forEach((h,i)=>o[h]=(r[i]||'').trim());
     if(!o.email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email))continue;
-    const t=parseSendTime(o.sendAtRaw||'');out.push({name:o.name||'',email:o.email.toLowerCase(),phone:o.phone||'',tags:o.tags||'',emailType:normalizeType(o.emailType||''),sendAt:t.date,sendAtError:t.error||'',sendAtRaw:o.sendAtRaw||''});}
+    let t=parseSendTime(o.sendAtRaw||'');
+    const delayRaw=(o.delayDaysRaw||'').trim();
+    if(delayRaw!==''){
+      const d=parseSendTime(delayRaw);
+      if(d.error||d.delayDays===null){
+        t={date:null,delayDays:null,explicit:true,error:`Invalid delay_days: "${delayRaw}". Please enter a whole number of days from 0 to 365.`};
+      }else if(t.explicit&&!t.error&&(t.delayDays!==d.delayDays||t.date)){
+        t={date:null,delayDays:null,explicit:true,error:'Both send_time and delay_days are filled with different timings. Please keep only one of them.'};
+      }else if(!t.explicit){
+        t=d;
+      }
+    }
+    out.push({name:o.name||'',email:o.email.toLowerCase(),phone:o.phone||'',tags:o.tags||'',emailType:normalizeType(o.emailType||''),sendAt:t.date,sendDelayDays:t.delayDays,sendTimingExplicit:t.explicit,sendAtError:t.error||'',sendAtRaw:o.sendAtRaw||delayRaw});}
   return out;
+}
+export function rowsToContacts(text:string):SheetRow[]{
+  return gridToContacts(parseCsv(text));
 }
 // Turn a Google Sheets share link into its CSV export URL. Sheet must be shared "Anyone with the link".
 export function googleSheetCsvUrl(input:string):string|null{
