@@ -6,7 +6,7 @@ export default function Page(){const [rows,setRows]=useState<any[]>([]);
  const load=()=>fetch('/api/sequences').then(r=>r.json()).then(d=>Array.isArray(d)&&setRows(d));
  useEffect(()=>{load()},[]);
  async function toggle(r:any){await fetch('/api/sequences',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,enabled:!r.enabled})});load();}
- return <div className='flex'><Nav/><main className='flex-1 p-8 space-y-6'>
+ return <div className='flex flex-col md:flex-row min-h-screen'><Nav/><main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 space-y-6'>
   <section className='hero'><span className='chip'><Workflow size={14}/> Email Sequences</span>
    <h1 className='mt-3'>Three ready-made sequences 👑</h1>
    <p className='mt-2'>Each client receives the sequence matching the <b>type</b> in your sheet. Turn OFF any sequence you do not want to use.</p></section>

@@ -14,7 +14,7 @@ export default function Page(){
   if(!confirm(`All ready clients will be queued and emails will go out gradually.${when} Send now?`))return;
   setBusy(true);await show(await fetch('/api/campaign/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gapSeconds:gap,sendMode,delayDays:days})}));setBusy(false);}
  const ready=rows.filter(r=>r.status==='subscribed'&&!r.campaignQueuedAt).length;
- return <div className='flex'><Nav/><main className='flex-1 p-8 space-y-6'>
+ return <div className='flex flex-col md:flex-row min-h-screen'><Nav/><main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 space-y-6'>
   <section className='hero'><span className='chip'>📤 Upload &amp; Send</span><h1 className='mt-3'>Upload your sheet, press Send 👑</h1><p className='mt-2'>Add your client sheet, save your sender settings, then press Send here — emails go out gradually.</p></section>
   <ol className='list-decimal ml-5 space-y-1'>
    <li>Upload a Google Sheet / CSV — columns: <b>name, email, type</b> (type = welcome / inquiry / review)</li>

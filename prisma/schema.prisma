@@ -46,6 +46,10 @@ model User {
   email        String    @unique
   passwordHash String
   name         String    @default("")
+  emailVerifiedAt DateTime?
+  verifyTokenHash String?
+  verifyTokenExpires DateTime?
+  guideSeenAt  DateTime?
   createdAt    DateTime  @default(now())
 
   @@index([workspaceId])

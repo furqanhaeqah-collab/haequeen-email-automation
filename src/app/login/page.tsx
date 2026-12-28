@@ -2,7 +2,7 @@
 export default function Page(){const [f,setF]=useState<any>({});const [err,setErr]=useState('');
  async function submit(e:any){e.preventDefault();setErr('');
   const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});
-  if(r.ok)location.href='/dashboard';else{const d=await r.json().catch(()=>({}));setErr(d.error||'Something went wrong. Please check your details and try again.');}}
+  if(r.ok){try{localStorage.removeItem('haequeen-tour-pending');}catch{}location.href='/dashboard';}else{const d=await r.json().catch(()=>({}));setErr(d.error||'Something went wrong. Please check your details and try again.');}}
  return <main className='max-w-lg mx-auto p-6 md:p-10'>
   <section className='hero text-center'><span className='chip'><Crown size={14}/> HaeQueen Email</span>
    <h1 className='mt-3'>Welcome back 👑</h1><p className='mt-2'>Log in to your workspace.</p></section>

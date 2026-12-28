@@ -1,4 +1,4 @@
-import {redirect} from 'next/navigation';import Link from 'next/link';import Nav from '@/components/Nav';import OnboardingTour from '@/components/OnboardingTour';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';
+import {redirect} from 'next/navigation';import Link from 'next/link';import Nav from '@/components/Nav';import OnboardingTour from '@/components/OnboardingTour';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';import {isEmailVerified} from '@/lib/verify';import VerifyBanner from '@/components/VerifyBanner';
 import {Users,Send,Eye,MousePointerClick,Clock,Upload,Settings,Sparkles} from 'lucide-react';
 export default async function Page(){const s=await getSession();if(!s)redirect('/login');
  const [ws,contacts,sent,opened,clicked,pending,recent,queue]=await Promise.all([
@@ -10,9 +10,10 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
   db.scheduledEmail.count({where:{workspaceId:s.workspaceId,status:'pending'}}),
   db.contact.findMany({where:{workspaceId:s.workspaceId},orderBy:{createdAt:'desc'},take:5}),
   db.scheduledEmail.findMany({where:{workspaceId:s.workspaceId},orderBy:{createdAt:'desc'},take:5,include:{contact:true}})]);
+ const me=await db.user.findUnique({where:{id:s.userId}});const verified=me?await isEmailVerified(me):true;
  const pct=(n:number)=>sent?Math.round(n/sent*100)+'%':'0%';
  const stats=[[Users,'Contacts',contacts],[Send,'Emails sent',sent],[Eye,'Open rate',pct(opened)],[MousePointerClick,'Click rate',pct(clicked)],[Clock,'Pending queue',pending]] as const;
- return <div className='flex'><OnboardingTour workspaceId={s.workspaceId} isNewWorkspace={!!ws&&Date.now()-new Date(ws.createdAt).getTime()<24*60*60*1000}/><Nav/><main className='flex-1 p-8 space-y-6'>
+ return <div className='flex flex-col md:flex-row min-h-screen'><OnboardingTour workspaceId={s.workspaceId} guideSeen={!!me?.guideSeenAt}/><Nav/><main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 space-y-6'>{!verified&&<VerifyBanner email={me?.email||''}/>}
   <section className='hero'>
    <span className='chip'><Sparkles size={14}/> {ws?.businessName||ws?.name||'Your business'}</span>
    <h1 className='mt-3'>Welcome, {ws?.businessName||'Queen'} 👑</h1>

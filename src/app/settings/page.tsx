@@ -4,7 +4,7 @@ export default function Page(){
  useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(d=>d&&setF({businessName:d.businessName||'',fromEmail:d.fromEmail||'',replyToEmail:d.replyToEmail||''}));},[]);
  async function save(e:any){e.preventDefault();const r=await fetch('/api/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});
   const d=await r.json().catch(()=>({}));setMsg(d.message||d.error||'Settings saved.');}
- return <div className='flex'><Nav/><main className='flex-1 p-8 space-y-4'>
+ return <div className='flex flex-col md:flex-row min-h-screen'><Nav/><main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 space-y-4'>
   <section className='hero'><span className='chip'>⚙️ Sender Settings</span><h1 className='mt-3'>The name your clients will see 👑</h1><p className='mt-2'>Save your sender name and email, then go to Upload &amp; Send and press Send.</p></section>
   <p>This name and email will appear on every email your clients receive. After saving, go back to <Link className='underline font-semibold' href='/contacts'>Upload &amp; Send</Link> and press Send.</p>
   {msg&&<p className='card max-w-xl'>{msg}</p>}

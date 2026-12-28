@@ -28,3 +28,17 @@ h1,h2,h3{letter-spacing:-.02em;color:inherit}
 .side-tip{background:#fff!important;color:#0a0a0f!important;border:1px solid #dbe6ff}
 .side-tip *{color:#0a0a0f!important}
 .side-tip p{color:#334155!important}
+
+/* Mobile layout: no horizontal squeeze/overflow */
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,video{max-width:100%}
+@media (max-width:767px){
+ .hero{padding:22px 18px;border-radius:20px}
+ .hero h1{font-size:30px}
+ .hero:after{font-size:90px;right:6px;bottom:-18px}
+ .card{padding:18px 16px;border-radius:16px}
+ .stat-num{font-size:30px}
+ .btn{padding:11px 14px}
+ .navlink:hover{transform:none}
+ .tilt:hover{transform:none}
+}

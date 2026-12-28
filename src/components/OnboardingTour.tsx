@@ -7,15 +7,17 @@ const STEPS=[
  {title:'🔁 Step 4: Sequences',body:'Open Sequences to see your ready-made Welcome, Inquiry and Review emails. You can turn any sequence ON or OFF.',color:'#0038b8'},
  {title:'👑 You are ready!',body:'Save your sender settings, upload your sheet, choose your timing and press Send. That is all you need to start.',color:'#0a0a0f'},
 ];
-export default function OnboardingTour({workspaceId,isNewWorkspace}:{workspaceId:string,isNewWorkspace?:boolean}){
+export default function OnboardingTour({workspaceId,guideSeen}:{workspaceId:string,guideSeen?:boolean}){
  const [open,setOpen]=useState(false);const [step,setStep]=useState(0);
  const doneKey='haequeen-tour-done-'+workspaceId;
  useEffect(()=>{try{
-   if(localStorage.getItem(doneKey))return;
+   // Show once, right after registering. Never on later logins:
+   // requires the just-registered flag AND no guideSeen record in the DB.
+   if(guideSeen||localStorage.getItem(doneKey))return;
    const pending=localStorage.getItem('haequeen-tour-pending');
-   if(pending===workspaceId||isNewWorkspace)setOpen(true);
- }catch{}},[doneKey,workspaceId,isNewWorkspace]);
- function close(){try{localStorage.setItem(doneKey,'1');if(localStorage.getItem('haequeen-tour-pending')===workspaceId)localStorage.removeItem('haequeen-tour-pending');}catch{}setOpen(false);}
+   if(pending===workspaceId)setOpen(true);
+ }catch{}},[doneKey,workspaceId,guideSeen]);
+ function close(){fetch('/api/auth/guide-seen',{method:'POST'}).catch(()=>{});try{localStorage.setItem(doneKey,'1');if(localStorage.getItem('haequeen-tour-pending')===workspaceId)localStorage.removeItem('haequeen-tour-pending');}catch{}setOpen(false);}
  if(!open)return null;
  const s=STEPS[step];const last=step===STEPS.length-1;
  return <div role='dialog' aria-modal='true' aria-label='Getting started guide' className='fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4' style={{background:'rgba(5,10,30,.55)'}}>
