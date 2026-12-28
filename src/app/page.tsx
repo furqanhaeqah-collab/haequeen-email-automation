@@ -1,16 +1,16 @@
 import Link from 'next/link';
 import {Mail,Upload,Settings,Send,BarChart3,Crown,CheckCircle2} from 'lucide-react';
 const FEATURES=[
- [Upload,'Sheet upload','Google Sheet ya CSV — name, email, type. Bas.'],
- [Settings,'Sender settings','Apna naam aur email jo client ko nazar aye.'],
- [Send,'One Send button','Emails ahista ahista queue se jati hain, spam jaisi nahi.'],
- [BarChart3,'Simple results','Contacts, sent, open rate, click rate — saaf cards mein.'],
+ [Upload,'Sheet upload','Google Sheet or CSV — name, email, type. That is it.'],
+ [Settings,'Sender settings','Your name and email, exactly as clients will see them.'],
+ [Send,'One Send button','Emails go out gradually from the queue, so they do not look like spam.'],
+ [BarChart3,'Simple results','Contacts, sent, open rate and click rate in clear cards.'],
 ] as const;
 export default function Home(){return <main className='max-w-6xl mx-auto p-6 md:p-10 space-y-8'>
  <section className='hero'>
   <span className='chip'><Crown size={14}/> HaeQueen Email Automation</span>
   <h1 className='mt-4 max-w-2xl'>Simple email automation for small businesses 👑</h1>
-  <p className='mt-3 max-w-xl'>Welcome, follow-up aur review emails — bina HubSpot jaisi complexity ke. Sheet upload karo, sender set karo, Send dabao.</p>
+  <p className='mt-3 max-w-xl'>Welcome, follow-up and review emails without HubSpot-style complexity. Upload your sheet, set your sender, press Send.</p>
   <div className='flex gap-3 mt-6 flex-wrap relative z-10'>
    <Link className='btn btn-gold' href='/register'>Start free</Link>
    <Link className='btn' href='/login'>Login</Link>
@@ -24,7 +24,7 @@ export default function Home(){return <main className='max-w-6xl mx-auto p-6 md:
    <h2 className='font-bold text-lg mt-3'>{t}</h2><p className='text-sm mt-1' style={{fontFamily:'Arial'}}>{d}</p></div>)}
  </section>
  <section className='card pattern flex flex-wrap items-center gap-4 justify-between'>
-  <p className='text-lg'><Mail className='inline mr-2'/> Clinics · Stores · Agencies · Local services — sab ke liye plug-and-play.</p>
-  <Link className='btn' href='/register'>Apna workspace banayein</Link>
+  <p className='text-lg'><Mail className='inline mr-2'/> Clinics · Stores · Agencies · Local services — plug-and-play for everyone.</p>
+  <Link className='btn' href='/register'>Create your workspace</Link>
  </section>
 </main>;}

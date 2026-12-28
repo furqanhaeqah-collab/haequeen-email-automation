@@ -1,4 +1,4 @@
-import {redirect} from 'next/navigation';import Link from 'next/link';import Nav from '@/components/Nav';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';
+import {redirect} from 'next/navigation';import Link from 'next/link';import Nav from '@/components/Nav';import OnboardingTour from '@/components/OnboardingTour';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';
 import {Users,Send,Eye,MousePointerClick,Clock,Upload,Settings,Sparkles} from 'lucide-react';
 export default async function Page(){const s=await getSession();if(!s)redirect('/login');
  const [ws,contacts,sent,opened,clicked,pending,recent,queue]=await Promise.all([
@@ -12,11 +12,11 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
   db.scheduledEmail.findMany({where:{workspaceId:s.workspaceId},orderBy:{createdAt:'desc'},take:5,include:{contact:true}})]);
  const pct=(n:number)=>sent?Math.round(n/sent*100)+'%':'0%';
  const stats=[[Users,'Contacts',contacts],[Send,'Emails sent',sent],[Eye,'Open rate',pct(opened)],[MousePointerClick,'Click rate',pct(clicked)],[Clock,'Pending queue',pending]] as const;
- return <div className='flex'><Nav/><main className='flex-1 p-8 space-y-6'>
+ return <div className='flex'><OnboardingTour workspaceId={s.workspaceId} isNewWorkspace={!!ws&&Date.now()-new Date(ws.createdAt).getTime()<24*60*60*1000}/><Nav/><main className='flex-1 p-8 space-y-6'>
   <section className='hero'>
    <span className='chip'><Sparkles size={14}/> {ws?.businessName||ws?.name||'Your business'}</span>
-   <h1 className='mt-3'>Assalam-o-Alaikum, {ws?.businessName||'Queen'} 👑</h1>
-   <p className='mt-2 max-w-xl'>Aaj ka email scene ek nazar mein. Sheet upload karein, sender check karein, Send dabayein — baqi queue sambhal legi.</p>
+   <h1 className='mt-3'>Welcome, {ws?.businessName||'Queen'} 👑</h1>
+   <p className='mt-2 max-w-xl'>Your email activity at a glance. Upload your sheet, check your sender, press Send — the queue handles the rest.</p>
    <div className='flex gap-3 mt-5 flex-wrap relative z-10'>
     <Link className='btn btn-gold' href='/contacts'><Upload size={16}/> Upload &amp; Send</Link>
     <Link className='btn' href='/settings'><Settings size={16}/> Sender Settings</Link>
@@ -27,17 +27,17 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
     <p className='text-sm mt-3' style={{fontFamily:'Arial'}}>{l}</p><p className='stat-num mt-1'>{v}</p></div>)}
   </section>
   <section className='grid md:grid-cols-3 gap-4'>
-   {[['1','Sheet upload','name, email, type wali Google Sheet / CSV'],
-     ['2','Sender save','Naam + email jo client ko nazar aye'],
-     ['3','Send dabayein','Emails gap ke saath ahista ahista jayengi']].map(([n,t,d])=>
+   {[['1','Sheet upload','Google Sheet / CSV with name, email, type'],
+     ['2','Save sender','The name and email clients will see'],
+     ['3','Press Send','Emails go out gradually with a gap']].map(([n,t,d])=>
     <div key={n} className='card tilt flex gap-3'><span className='step-dot'>{n}</span><div><h2 className='font-bold'>{t}</h2><p className='text-sm' style={{fontFamily:'Arial'}}>{d}</p></div></div>)}
   </section>
   <section className='grid md:grid-cols-2 gap-4'>
    <div className='card'><h2 className='font-bold text-lg mb-3'>Recent clients</h2>
-    {recent.length?recent.map((c:any)=><p key={c.id} className='py-1' style={{fontFamily:'Arial'}}>{c.name||'—'} · {c.email} · <b>{c.emailType}</b></p>):<p style={{fontFamily:'Arial'}}>Abhi koi client nahi — pehli sheet upload karein 👑</p>}
+    {recent.length?recent.map((c:any)=><p key={c.id} className='py-1' style={{fontFamily:'Arial'}}>{c.name||'—'} · {c.email} · <b>{c.emailType}</b></p>):<p style={{fontFamily:'Arial'}}>No clients yet — upload your first sheet 👑</p>}
    </div>
    <div className='card'><h2 className='font-bold text-lg mb-3'>Latest emails</h2>
-    {queue.length?queue.map((e:any)=><p key={e.id} className='py-1' style={{fontFamily:'Arial'}}>{e.contact.email} · {e.status} · {e.subject}</p>):<p style={{fontFamily:'Arial'}}>Queue khaali hai — Send dabane par yahan nazar ayegi.</p>}
+    {queue.length?queue.map((e:any)=><p key={e.id} className='py-1' style={{fontFamily:'Arial'}}>{e.contact.email} · {e.status} · {e.subject}</p>):<p style={{fontFamily:'Arial'}}>The queue is empty — emails will appear here after you press Send.</p>}
    </div>
   </section>
  </main></div>;}

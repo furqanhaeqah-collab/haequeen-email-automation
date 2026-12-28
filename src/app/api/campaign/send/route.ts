@@ -1,15 +1,23 @@
 import {NextResponse} from 'next/server';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';import {enqueueSequence} from '@/lib/enqueue';import {normalizeType} from '@/lib/csv';
-// Send button: saare ready clients ko queue mein dalo, har email gapSeconds ke faslay se (ahista ahista).
+// Send button: queue all ready clients, each email spaced by gapSeconds, optionally starting after delayDays.
 export async function POST(req:Request){const s=await getSession();if(!s)return NextResponse.json({error:'Unauthorized'},{status:401});
  const b=await req.json().catch(()=>({}));
  const gapSeconds=Math.min(3600,Math.max(0,Number(b.gapSeconds??60)||0));
+ const sendMode=b.sendMode==='delay'?'delay':'immediate';
+ let delayDays=0;
+ if(sendMode==='delay'){
+  delayDays=Number(b.delayDays);
+  if(!Number.isInteger(delayDays)||delayDays<0||delayDays>365)
+   return NextResponse.json({error:'Please enter a delay between 0 and 365 days.'},{status:400});
+ }
  const ws=await db.workspace.findUnique({where:{id:s.workspaceId}});
- if(!ws?.businessName||!ws?.fromEmail)return NextResponse.json({error:'Pehle Settings mein Sender Name aur Sender Email save karein.'},{status:400});
+ if(!ws?.businessName||!ws?.fromEmail)return NextResponse.json({error:'Please save your Sender Name and Sender Email in Settings first.'},{status:400});
  const contacts=await db.contact.findMany({where:{workspaceId:s.workspaceId,status:'subscribed',campaignQueuedAt:null},orderBy:{createdAt:'asc'}});
- if(!contacts.length)return NextResponse.json({error:'Send ke liye koi ready client nahi. Sheet upload karein (ya pehle hi queued hain).'},{status:400});
- let queuedClients=0,queuedEmails=0;const now=Date.now();
+ if(!contacts.length)return NextResponse.json({error:'No ready clients to send to. Upload a sheet first (or they are already queued).'},{status:400});
+ let queuedClients=0,queuedEmails=0;const startAt=Date.now()+delayDays*24*60*60*1000;
  for(let i=0;i<contacts.length;i++){const c=contacts[i];
-  const n=await enqueueSequence(s.workspaceId,c.id,normalizeType(c.emailType),new Date(now+i*gapSeconds*1000));
+  const n=await enqueueSequence(s.workspaceId,c.id,normalizeType(c.emailType),new Date(startAt+i*gapSeconds*1000));
   if(n>0){await db.contact.update({where:{id:c.id},data:{campaignQueuedAt:new Date()}});queuedClients++;queuedEmails+=n;}}
- return NextResponse.json({queuedClients,queuedEmails,gapSeconds,
-  message:`${queuedClients} clients queue mein lag gaye (${queuedEmails} emails). Har email ${gapSeconds} second ke gap se jayegi.`});}
+ const when=delayDays>0?` They will start after ${delayDays} day${delayDays===1?'':'s'}.`:' They will start now.';
+ return NextResponse.json({queuedClients,queuedEmails,gapSeconds,sendMode,delayDays,firstSendAt:new Date(startAt).toISOString(),
+  message:`${queuedClients} clients queued (${queuedEmails} emails).${when} Each email goes out ${gapSeconds} seconds apart.`});}

@@ -10,7 +10,7 @@ export default function Nav(){return <aside className='w-64 min-h-screen shrink-
  {LINKS.map(([l,h,I])=><Link key={h} href={h} className='navlink'><I size={18} className='text-[#6ea8ff]'/>{l}</Link>)}
  <div className='card side-tip mt-6 text-sm'>
   <p className='font-bold flex gap-2 items-center'><Sparkles size={16}/> Simple workflow</p>
-  <p className='mt-2 text-blue-100'>Sheet upload → Sender settings save → Send. Emails ahista ahista queue se jayengi.</p>
+  <p className='mt-2 text-blue-100'>Upload your sheet → Save sender settings → Send. Emails go out gradually from the queue.</p>
  </div>
  <p className='text-xs text-blue-200 pt-4'>👑 HaeQueen · Websites · Shopify · Ads · SEO</p>
 </aside>;}
