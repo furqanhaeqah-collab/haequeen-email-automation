@@ -12,6 +12,6 @@ export default function Page(){const [f,setF]=useState<any>({});const [err,setEr
     <input className='input mt-1' placeholder='Email' type='email' autoComplete='email' value={f.email||''} onChange={e=>setF({...f,email:e.target.value})}/></label>
    <PasswordField value={f.password} autoComplete='current-password' onChange={v=>setF({...f,password:v})}/>
    <button className='btn btn-gold w-full justify-center text-lg'><Mail size={18}/>Login</button>
-   <p className='text-center' style={{fontFamily:'Arial'}}><Link className='underline font-semibold' href='/register'>No account yet? Register here</Link></p>
+   <p className='text-center' style={{fontFamily:'Arial'}}><Link className='underline font-semibold' href='/register'>No account yet? Register here</Link><br/><Link className='underline' href='/privacy'>Privacy Policy</Link></p>
   </form>
  </main>;}

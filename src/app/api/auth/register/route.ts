@@ -4,6 +4,7 @@ export async function POST(req:Request){
  const b=await req.json().catch(()=>({}));
  const email=String(b.email||'').trim().toLowerCase();
  const businessName=String(b.businessName||'').trim();
+ if(b.agreePrivacy!==true)return NextResponse.json({error:'Please agree to the Privacy Policy to create your account.'},{status:400});
  if(!businessName)return NextResponse.json({error:'Please enter your business name.'},{status:400});
  if(!EMAIL_RE.test(email))return NextResponse.json({error:'Please enter a valid email address.'},{status:400});
  if(!b.password||String(b.password).length<6)return NextResponse.json({error:'Password must be at least 6 characters.'},{status:400});
