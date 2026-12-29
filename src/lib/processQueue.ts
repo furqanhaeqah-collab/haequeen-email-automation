@@ -1,16 +1,40 @@
 import {db} from './db'; import {sendEmail,emailHtml} from './email';
+import {sendingDisabled,stripHeader} from './security';
+import {audit} from './audit';
+// Per-account abuse limits (env-tunable, safe defaults for a small tool).
+const HOURLY_LIMIT=Math.max(1,Number(process.env.EMAIL_HOURLY_LIMIT||100));
+const DAILY_LIMIT=Math.max(1,Number(process.env.EMAIL_DAILY_LIMIT||500));
+async function underLimits(workspaceId:string):Promise<boolean>{
+ const now=Date.now();
+ const [hour,day]=await Promise.all([
+  db.scheduledEmail.count({where:{workspaceId,status:'sent',sentAt:{gte:new Date(now-3600000)}}}),
+  db.scheduledEmail.count({where:{workspaceId,status:'sent',sentAt:{gte:new Date(now-86400000)}}}),
+ ]);
+ return hour<HOURLY_LIMIT&&day<DAILY_LIMIT;
+}
 // Sends every pending email whose time has come. Called by cron route and
-// opportunistically after queueing / opening contacts, so immediate and
-// just-due scheduled emails go out even if external cron is slow.
+// opportunistically after queueing / opening contacts.
 export async function processQueue(take=50){
- const due=await db.scheduledEmail.findMany({where:{status:'pending',sendAt:{lte:new Date()}},include:{contact:true,workspace:true},take,orderBy:{sendAt:'asc'}});
+ if(sendingDisabled())return {processed:0,sent:0,failed:0,skipped:0,disabled:true};
+ const due=await db.scheduledEmail.findMany({where:{status:'pending',sendAt:{lte:new Date()}},include:{contact:true,workspace:true},take:Math.min(50,Math.max(1,take)),orderBy:{sendAt:'asc'}});
  let sent=0,failed=0,skipped=0;
+ const limitCache=new Map<string,boolean>();
  for(const e of due){
   if(e.contact.status!=='subscribed'){await db.scheduledEmail.update({where:{id:e.id},data:{status:'skipped'}});skipped++;continue;}
-  try{await sendEmail({from:`${e.workspace.businessName||e.workspace.name} <${e.workspace.fromEmail}>`,replyTo:e.workspace.replyToEmail||undefined,to:e.contact.email,subject:e.subject,html:emailHtml(e.body,e.id,e.contact.unsubscribeToken)});
-   await db.scheduledEmail.update({where:{id:e.id},data:{status:'sent',sentAt:new Date(),attempts:{increment:1}}});sent++;}
+  if(!limitCache.has(e.workspaceId))limitCache.set(e.workspaceId,await underLimits(e.workspaceId));
+  if(!limitCache.get(e.workspaceId)){
+   // Leave pending; it will go out when the window allows. Audit once per run.
+   await audit('send_rate_limited',{workspaceId:e.workspaceId,detail:'hourly/daily limit reached'});
+   limitCache.set(e.workspaceId,false);
+   continue;
+  }
+  // Claim the row before sending so two workers cannot send it twice.
+  const claimed=await db.scheduledEmail.updateMany({where:{id:e.id,status:'pending'},data:{attempts:{increment:1}}});
+  if(claimed.count===0)continue;
+  try{await sendEmail({from:`${stripHeader(e.workspace.businessName||e.workspace.name)} <${e.workspace.fromEmail}>`,replyTo:e.workspace.replyToEmail||undefined,to:e.contact.email,subject:e.subject,html:emailHtml(e.body,e.id,e.contact.unsubscribeToken)});
+   await db.scheduledEmail.update({where:{id:e.id},data:{status:'sent',sentAt:new Date(),error:null}});sent++;}
   catch(err:any){const attempts=e.attempts+1;
-   await db.scheduledEmail.update({where:{id:e.id},data:{attempts,error:String(err.message||err),status:attempts>=3?'failed':'pending',sendAt:new Date(Date.now()+attempts*600000)}});failed++;}
+   await db.scheduledEmail.update({where:{id:e.id},data:{error:String(err.message||'send failed').slice(0,300),status:attempts>=3?'failed':'pending',sendAt:new Date(Date.now()+attempts*600000)}});failed++;}
  }
  return {processed:due.length,sent,failed,skipped};
 }

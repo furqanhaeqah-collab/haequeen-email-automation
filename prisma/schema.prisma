@@ -49,6 +49,8 @@ model User {
   emailVerifiedAt DateTime?
   verifyTokenHash String?
   verifyTokenExpires DateTime?
+  resetTokenHash String?
+  resetTokenExpires DateTime?
   guideSeenAt  DateTime?
   createdAt    DateTime  @default(now())
 
@@ -122,4 +124,21 @@ model ScheduledEmail {
 
   @@index([status, sendAt])
   @@index([workspaceId, status])
+  @@index([workspaceId, sentAt])
+}
+
+// Security audit trail. Stores masked emails only; never passwords, tokens,
+// API keys or email bodies. workspaceId/userId are plain ids (no FK) so the
+// log survives account deletion for abuse investigation.
+model AuditLog {
+  id          String   @id @default(cuid())
+  event       String
+  workspaceId String?
+  userId      String?
+  emailMasked String   @default("")
+  detail      String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([event, createdAt])
 }
