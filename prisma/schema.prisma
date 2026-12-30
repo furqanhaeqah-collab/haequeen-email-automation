@@ -169,7 +169,7 @@ model BusinessEvent {
   customerEmail  String
   customerName   String    @default("")
   orderId        String    @default("")
-  summary        String    @default("") @db.Text
+  summary        String    @db.Text
   // queued | scheduled | sent | skipped | cancelled | disabled | duplicate
   status         String    @default("queued")
   scheduledFor   DateTime?
