@@ -31,6 +31,12 @@ model Workspace {
   businessName  String           @default("")
   fromEmail     String           @default("")
   replyToEmail  String           @default("")
+  // Per-workspace Gmail sending: each owner connects their OWN Gmail in
+  // Settings. App Password stored AES-256-GCM encrypted, never returned
+  // to the browser or logged.
+  gmailEmail    String           @default("")
+  gmailAppPasswordEncrypted String? @db.Text
+  gmailConnectedAt DateTime?
   webhookSecret String           @default(cuid())
   // Public key for the browser snippet. Safe to show in website code;
   // it is NOT the webhook secret and cannot read any data.

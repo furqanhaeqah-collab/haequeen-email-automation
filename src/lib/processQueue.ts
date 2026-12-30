@@ -1,6 +1,7 @@
 import {db} from './db'; import {sendEmail,emailHtml} from './email';
 import {sendingDisabled,stripHeader} from './security';
 import {audit} from './audit';
+import {decryptSecret} from './secretBox';
 // Per-account abuse limits (env-tunable, safe defaults for a small tool).
 const HOURLY_LIMIT=Math.max(1,Number(process.env.EMAIL_HOURLY_LIMIT||100));
 const DAILY_LIMIT=Math.max(1,Number(process.env.EMAIL_DAILY_LIMIT||500));
@@ -46,7 +47,17 @@ export async function processQueue(take=50){
   // Claim the row before sending so two workers cannot send it twice.
   const claimed=await db.scheduledEmail.updateMany({where:{id:e.id,status:'pending'},data:{attempts:{increment:1}}});
   if(claimed.count===0)continue;
-  try{await sendEmail({from:`${stripHeader(e.workspace.businessName||e.workspace.name)} <${e.workspace.fromEmail}>`,replyTo:e.workspace.replyToEmail||undefined,to:e.contact.email,subject:e.subject,html:emailHtml(e.body,e.id,e.contact.unsubscribeToken)});
+  try{
+   // This workspace's own connected Gmail wins; server-env Gmail/Resend is
+   // only a fallback (site owner's workspace).
+   let gmailCreds:{user:string,pass:string}|undefined;
+   const wsAny:any=e.workspace;
+   if(wsAny.gmailEmail&&wsAny.gmailAppPasswordEncrypted){
+    const pass=decryptSecret(wsAny.gmailAppPasswordEncrypted);
+    if(!pass)throw new Error('Saved Gmail connection could not be read. Please reconnect your Gmail in Settings.');
+    gmailCreds={user:wsAny.gmailEmail,pass};
+   }
+   await sendEmail({from:`${stripHeader(e.workspace.businessName||e.workspace.name)} <${e.workspace.fromEmail}>`,replyTo:e.workspace.replyToEmail||undefined,to:e.contact.email,subject:e.subject,html:emailHtml(e.body,e.id,e.contact.unsubscribeToken),gmail:gmailCreds});
    await db.scheduledEmail.update({where:{id:e.id},data:{status:'sent',sentAt:new Date(),error:null}});sent++;
    if((e as any).businessEventId)
     await (db as any).businessEvent.update({where:{id:(e as any).businessEventId},data:{status:'sent',processedAt:new Date()}}).catch(()=>{});

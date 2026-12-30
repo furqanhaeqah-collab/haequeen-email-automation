@@ -46,16 +46,18 @@ export function emailProvider():string{
  return String(process.env.EMAIL_PROVIDER||'resend').trim().toLowerCase();
 }
 export function gmailUser():string{return cleanEmail(process.env.GMAIL_USER||'');}
-export function senderAllowed(fromEmail:string,accountEmail:string):boolean{
+export function senderAllowed(fromEmail:string,accountEmail:string,workspaceGmail?:string|null):boolean{
  const from=cleanEmail(fromEmail);
+ // Each owner connects their OWN Gmail in Settings: once connected, the
+ // sender must be that exact Gmail address — no impersonation.
+ if(workspaceGmail)return from===cleanEmail(workspaceGmail);
+ // Not connected yet: the account email is always allowed so owners can
+ // save settings and register before connecting Gmail. Sending then needs
+ // the Gmail connection (or the site owner's server-env fallback).
+ if(from===cleanEmail(accountEmail))return true;
  if(emailProvider()==='gmail'){
-  // Gmail only sends as the authenticated Gmail account. The sender must be
-  // that exact address (GMAIL_USER on the server) — no impersonation of any
-  // other address. Before GMAIL_USER is set, allow the account email so the
-  // owner can save settings first; sending still fails safe until the
-  // server env is complete.
   const gu=gmailUser();
-  return gu?from===gu:from===cleanEmail(accountEmail);
+  return !!gu&&from===gu;
  }
  if(from===cleanEmail(accountEmail))return true;
  if(from==='onboarding@resend.dev')return true; // Resend testing sender
@@ -65,6 +67,6 @@ export function senderAllowed(fromEmail:string,accountEmail:string):boolean{
 }
 export function senderErrorMessage():string{
  if(emailProvider()==='gmail')
-  return 'Gmail sending is on: Sender Email must be the exact Gmail address configured on the server (GMAIL_USER). Gmail cannot send as any other address.';
+  return 'Sender Email must be your account email or the exact Gmail address you connect in Settings. Gmail cannot send as any other address.';
  return 'Sender Email must be your account email, the Resend testing sender (onboarding@resend.dev, which only reaches your own inbox), or an address on a domain verified with the email provider. A Gmail address cannot be verified in Resend.';
 }

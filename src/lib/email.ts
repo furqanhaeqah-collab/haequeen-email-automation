@@ -37,25 +37,34 @@ function safeProviderError(err:any,provider:string):Error{
  }
  return new Error('Email provider rejected the message.');
 }
-export async function sendEmail(o:{from:string,replyTo?:string,to:string,subject:string,html:string}){
+// Verify Gmail credentials without sending anything (SMTP AUTH check).
+// Throws a safe, credential-free error on failure.
+export async function testGmailConnection(user:string,pass:string):Promise<void>{
+ const t=nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user:cleanEmail(user),pass:String(pass||'').replace(/\s+/g,'')}});
+ try{await t.verify();}catch(err:any){throw safeProviderError(err,'gmail');}
+}
+export async function sendEmail(o:{from:string,replyTo?:string,to:string,subject:string,html:string,gmail?:{user:string,pass:string}}){
  if(sendingDisabled())throw new Error('Email sending is temporarily disabled by the administrator.');
  const to=cleanEmail(o.to);
  const subject=stripHeader(o.subject).slice(0,300);
  // From header: strip CR/LF and angle brackets from the display name part.
  const from=o.from.replace(/[\r\n]/g,' ').trim().slice(0,320);
  const replyTo=o.replyTo?cleanEmail(o.replyTo):undefined;
- const provider=emailProvider();
+ const provider=o.gmail?'gmail':emailProvider();
  if(provider==='gmail'){
   // Gmail SMTP, server-side only. GMAIL_APP_PASSWORD is a Gmail App Password
   // (Google Account > Security > 2-Step Verification > App passwords) stored
   // in the server environment — never in the browser or database.
-  const user=gmailUser();
-  const pass=String(process.env.GMAIL_APP_PASSWORD||'').replace(/\s+/g,'');
-  if(!user||!pass)throw new Error('Gmail sending is not configured on the server yet (GMAIL_USER / GMAIL_APP_PASSWORD).');
+  // Per-workspace credentials (each owner connects their own Gmail in
+  // Settings) win; server env is only a fallback for the site owner's
+  // own workspace.
+  const user=o.gmail?cleanEmail(o.gmail.user):gmailUser();
+  const pass=String(o.gmail?o.gmail.pass:(process.env.GMAIL_APP_PASSWORD||'')).replace(/\s+/g,'');
+  if(!user||!pass)throw new Error('Gmail is not connected yet. Connect your Gmail in Settings to start sending.');
   // No impersonation: Gmail sends only as the authenticated account, so the
   // workspace sender must be that exact address.
   if(fromAddress(from)!==user)
-   throw new Error('Sender Email does not match the Gmail account configured on the server. Update Sender Settings to use that exact Gmail address.');
+   throw new Error('Sender Email does not match the connected Gmail account. Connect your Gmail in Settings, or set Sender Email to that exact Gmail address.');
   const t=nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user,pass}});
   try{
    await t.sendMail({from:`${fromDisplayName(from)} <${user}>`,to,subject,html:o.html,replyTo});

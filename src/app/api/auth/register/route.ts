@@ -16,7 +16,7 @@ export async function POST(req:Request){
  const weak=strongPassword(String(b.password||''));
  if(weak)return NextResponse.json({error:weak},{status:400});
  const fromEmail=cleanEmail(b.fromEmail||email);
- if(!senderAllowed(fromEmail,email))return NextResponse.json({error:senderErrorMessage()},{status:400});
+ if(fromEmail!==email&&!senderAllowed(fromEmail,email))return NextResponse.json({error:senderErrorMessage()},{status:400});
  const existing=await db.user.findUnique({where:{email}});
  if(existing)return NextResponse.json({error:'An account with this email already exists. Please log in instead.'},{status:409});
  const vt=makeVerifyToken();

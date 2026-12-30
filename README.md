@@ -49,7 +49,8 @@ AI writing is optional: set `AI_API_KEY` (and optionally `AI_MODEL`, `AI_BASE_UR
 
 Choose with `EMAIL_PROVIDER` in the server environment (Vercel → Settings → Environment Variables), then redeploy:
 
-- **`gmail` (no domain verification):** set `GMAIL_USER` to your Gmail address and `GMAIL_APP_PASSWORD` to a Gmail App Password (Google Account → Security → 2-Step Verification on → App passwords). Never use your account password, and never share the App Password in chat. In Settings, Sender Email must be that exact Gmail address — Gmail cannot send as any other address. Honest limits: Gmail caps daily sending (about 500/day for a normal account) and bulk mail can land in spam more easily.
+- **Connect your Gmail (recommended, no domain verification, no server access):** each business owner opens **Settings → Connect your Gmail** inside the tool, creates a Gmail App Password (Google Account → Security → 2-Step Verification on → App passwords), and pastes their Gmail address + App Password there. It is tested, stored AES-256-GCM encrypted, never shown again, and can be disconnected any time. Sender Email becomes that Gmail — Gmail cannot send as any other address. Honest limits: Gmail caps daily sending (about 500/day for a normal account) and bulk mail can land in spam more easily.
+- **`gmail` server fallback (site owner only):** `EMAIL_PROVIDER=gmail` with `GMAIL_USER` / `GMAIL_APP_PASSWORD` in the server environment, used only when a workspace has not connected its own Gmail.
 - **`resend`:** set `RESEND_API_KEY`. Sending to other people needs your own verified domain in Resend (SPF/DKIM/DMARC); the testing sender `onboarding@resend.dev` only reaches your own account email, and a Gmail address cannot be verified in Resend.
 - **`smtp`:** generic `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS`.
 
