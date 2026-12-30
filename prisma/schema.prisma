@@ -52,6 +52,12 @@ model User {
   resetTokenHash String?
   resetTokenExpires DateTime?
   guideSeenAt  DateTime?
+  // Optional TOTP MFA (off by default; existing users are unaffected).
+  // Secrets are stored AES-256-GCM encrypted, recovery codes salted+hashed.
+  mfaEnabled  Boolean   @default(false)
+  mfaSecretEncrypted String? @db.Text
+  mfaPendingSecretEncrypted String? @db.Text
+  mfaRecoveryCodesHash String? @db.Text
   createdAt    DateTime  @default(now())
 
   @@index([workspaceId])

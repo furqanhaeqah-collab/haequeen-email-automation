@@ -1,6 +1,6 @@
 # Security Audit — HaeQueen Email Automation
 
-Date: 2026-12-30. Scope: existing Next.js App Router + TypeScript + Prisma/MySQL (TiDB) + Resend app. No AI generation exists in this codebase; per owner instruction the AI/prompt-injection section is **not applicable** and no AI feature was added. Template-variable injection, XSS and header injection were audited instead.
+Date: 2026-12-30 (updated same day for MFA). Scope: existing Next.js App Router + TypeScript + Prisma/MySQL (TiDB) + Resend app. No AI generation exists in this codebase; per owner instruction the AI/prompt-injection section is **not applicable** and no AI feature was added. Template-variable injection, XSS and header injection were audited instead.
 
 ## Critical (fixed)
 1. **Webhook secret bypass** — `POST /api/webhooks/[workspace_id]/lead` only checked the secret when the header was present; omitting it let anyone add contacts to any workspace and trigger emails. Now the secret is mandatory, compared in constant time, rate-limited, and unsubscribed contacts are never re-subscribed.
@@ -22,6 +22,7 @@ Date: 2026-12-30. Scope: existing Next.js App Router + TypeScript + Prisma/MySQL
 13. Double-send race → queue worker claims rows before sending; campaign idempotency via `campaignQueuedAt` retained.
 14. No data rights endpoints → own-workspace JSON export, contact delete, password-confirmed account/workspace deletion.
 15. No audit trail → `AuditLog` table (masked emails only, no passwords/tokens/bodies).
+16. **No MFA → optional TOTP MFA added 2026-12-30** (owner-approved): RFC 6238 authenticator codes, off by default, secret AES-256-GCM encrypted at rest, 8 hashed one-time recovery codes, 5-minute pending-login state, rate-limited code attempts, password+code required to disable. See SECURITY_IMPLEMENTATION.md.
 
 ## Low / already good
 - Workspace isolation was already applied on contacts/settings/sequences/campaign queries; enqueue now also verifies contact↔workspace.
@@ -29,11 +30,11 @@ Date: 2026-12-30. Scope: existing Next.js App Router + TypeScript + Prisma/MySQL
 - JWT secret fails closed in production; httpOnly cookie; email verification blocks campaign sending; one account per email.
 
 ## Remaining risks / not implemented
-- **MFA**: not implemented; add TOTP before handling larger clients.
-- **App-level field encryption (AES-GCM)**: not implemented; relies on TiDB/Vercel managed encryption at rest. Add only with proper key management.
+- **MFA is optional**, not enforced: accounts that do not enable it rely on password + rate limiting only. Consider requiring it for the owner account at minimum.
+- **App-level field encryption (AES-GCM)** now covers MFA secrets only; other fields rely on TiDB/Vercel managed encryption at rest. Set a dedicated `MFA_ENCRYPTION_KEY` in Vercel (recommended) so `JWT_SECRET` rotation cannot orphan stored MFA secrets.
 - **Admin suspension UI**: use `EMAIL_SENDING_DISABLED` kill switch meanwhile.
 - Rate limits are per-instance in-memory (serverless); move to DB/Redis at scale.
 - Session is a 7-day JWT; logout clears the cookie but cannot revoke a copied token server-side. Shorten or add a token-version column if risk grows.
-- Dependencies: Next 14.2.5 / Prisma 5.18 / resend 3.5 / exceljs 4.4 — no blind upgrades made; run `npm audit` regularly and upgrade in a tested branch. No lockfile was present in the repo root listing; commit `package-lock.json`.
+- Dependencies: Next 14.2.5 / Prisma 5.18 / resend 3.5 / exceljs 4.4 / qrcode 1.5.4 — no blind upgrades made; run `npm audit` regularly and upgrade in a tested branch. No lockfile was present in the repo root listing; commit `package-lock.json`.
 - A Resend API key was exposed in a screenshot on 2026-12-28. Rotation is unconfirmed — **revoke that key in Resend and issue a new one** (value intentionally not recorded here).
 - Sender domain SPF/DKIM/DMARC verification in Resend is still pending; until then only the testing sender/account email can send reliably.
