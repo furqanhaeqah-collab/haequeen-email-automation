@@ -32,7 +32,7 @@ export async function POST(req:Request,{params}:{params:{public_key:string}}){
  const ws=params.public_key?await db.workspace.findFirst({where:{publicEventKey:params.public_key}}):null;
  if(!ws)return NextResponse.json({error:'Unknown public key.'},{status:404,headers});
  // Domain allowlist: owner sets their shop domain in AI Automations.
- const allowed=(ws.allowedDomains||'').split(',').map(d=>d.trim().toLowerCase().replace(/^www\./,'')).filter(Boolean);
+ const allowed=(ws.allowedDomains||'').split(',').map((d:string)=>d.trim().toLowerCase().replace(/^www\./,'')).filter(Boolean);
  let originHost='';
  try{originHost=origin?new URL(origin).hostname.toLowerCase().replace(/^www\./,''):'';}catch{originHost='';}
  if(allowed.length===0||!originHost||!allowed.includes(originHost)){

@@ -32,7 +32,7 @@ export async function GET(){
   publicEventKey:ws.publicEventKey,
   publicEventUrl:`${app}/api/public/events/${ws.publicEventKey}`,
   allowedDomains:ws.allowedDomains||'',
-  toggles:Object.fromEntries(TOGGLES.map(k=>[k,!!(ws as any)[k]])),
+  toggles:Object.fromEntries(TOGGLES.map((k:string)=>[k,!!(ws as any)[k]])),
   senderReady:!!ws.fromEmail,
   events,
  });
@@ -57,7 +57,7 @@ export async function PATCH(req:Request){
  await audit('ai_automations_updated',{workspaceId:s.workspaceId,userId:s.userId,detail:Object.keys(data).join(',')});
  return NextResponse.json({
   allowedDomains:ws.allowedDomains||'',
-  toggles:Object.fromEntries(TOGGLES.map(k=>[k,!!(ws as any)[k]])),
+  toggles:Object.fromEntries(TOGGLES.map((k:string)=>[k,!!(ws as any)[k]])),
   message:'Saved.',
  });
 }

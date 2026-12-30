@@ -20,7 +20,7 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
   {done:contacts>0,label:'First contact added',hint:contacts>0?`${contacts} contact(s) ready.`:'Upload a sheet or add a client manually.',href:'/contacts'},
   {done:sent>0,label:'First email sent',hint:sent>0?`${sent} email(s) sent so far.`:'Press Send on Upload & Send when ready.',href:'/contacts'},
  ];
- const doneCount=checklist.filter(c=>c.done).length;
+ const doneCount=checklist.filter((c:{done:boolean})=>c.done).length;
  const stats=[[Users,'Contacts',contacts],[Send,'Emails sent',sent],[Eye,'Open rate',pct(opened)],[MousePointerClick,'Click rate',pct(clicked)],[Clock,'Pending queue',pending]] as const;
  return <div className='flex flex-col md:flex-row min-h-screen'><OnboardingTour workspaceId={s.workspaceId} guideSeen={!!me?.guideSeenAt}/><Nav/><main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 space-y-6'>{!verified&&<VerifyBanner email={me?.email||''}/>}
   <section className='hero'>
@@ -41,7 +41,7 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
     <div className='progress-fill' style={{width:(doneCount/checklist.length*100)+'%'}}/>
    </div>
    <div className='mt-2'>
-    {checklist.map(c=><div key={c.label} className='check-item'>
+    {checklist.map((c:{done:boolean;label:string;hint:string;href:string})=><div key={c.label} className='check-item'>
      <span className={'check-icon'+(c.done?' done':'')}><Check size={15}/></span>
      <div className='flex-1 min-w-0'><p className='font-bold'>{c.label}</p><p className='text-sm' style={{color:'var(--muted)'}}>{c.hint}</p></div>
      {!c.done&&<Link className='btn' href={c.href}>Do it</Link>}

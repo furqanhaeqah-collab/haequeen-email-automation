@@ -57,7 +57,7 @@ export default function Page(){
   <section className='card space-y-3 max-w-xl pop-in'>
    <h2 className='text-lg font-semibold flex items-center gap-2'><Mail size={19}/> Connect your Gmail</h2>
    <p>Connect <strong>your own Gmail</strong> here and your emails will send from it — no domain verification needed. Your App Password is stored encrypted and is never shown again. <span className='help-tip' title='An App Password is a special 16-character password Google gives one app. It is not your account password and you can delete it any time in your Google Account.'>?</span></p>
-   {gmailSuccess&&gmailConnected&&<div className='confetti' aria-hidden='true'>{['#0052ff','#000','#6ea8ff','#0038b8','#93c5fd','#111827','#0052ff','#6ea8ff'].map((c,i)=><i key={i} style={{left:(8+i*12)+'%',background:c,animationDelay:(i*0.07)+'s'}}/>)}</div>}
+   {gmailSuccess&&gmailConnected&&<div className='confetti' aria-hidden='true'>{['#0052ff','#000','#6ea8ff','#0038b8','#93c5fd','#111827','#0052ff','#6ea8ff'].map((c:string,i:number)=><i key={i} style={{left:(8+i*12)+'%',background:c,animationDelay:(i*0.07)+'s'}}/>)}</div>}
    {gmailMsg&&<p className='p-3 rounded-xl pop-in' style={{background:'#eef4ff'}}>{gmailMsg}</p>}
    {gmailConnected?<div className='space-y-3'>
     <p className='flex items-center gap-2'><CheckCircle2 size={18} style={{color:'var(--blue)'}}/> Connected as <strong>{gmailMasked}</strong>. Sender Email above is set to this Gmail.</p>
@@ -69,7 +69,7 @@ export default function Page(){
     <p className='text-sm'>To use a different Gmail, disconnect first, then connect the new one.</p>
    </div>:<div className='space-y-4'>
     <div className='wizard-steps' aria-label='Gmail connect steps'>
-     {['Your Gmail address','Create App Password','Paste & test'].map((label,i)=>{
+     {['Your Gmail address','Create App Password','Paste & test'].map((label:string,i:number)=>{
       const n=i+1;return <span key={label} className={'wizard-dot'+(wizardStep===n?' active':wizardStep>n?' done':'')}>{wizardStep>n?<CheckCircle2 size={14}/>:n} {label}</span>;})}
     </div>
     {wizardStep===1&&<div className='space-y-3 pop-in'>
@@ -108,7 +108,7 @@ export default function Page(){
    {mfaMsg&&<p className='p-3 rounded-xl' style={{background:'#eef4ff'}}>{mfaMsg}</p>}
    {recovery.length>0&&<div className='p-3 rounded-xl' style={{background:'#fff7e0'}}>
     <p className='font-semibold'>Recovery codes — save these somewhere safe. Each code works only once.</p>
-    <ul className='mt-2 space-y-1' style={{fontFamily:'monospace'}}>{recovery.map(c=><li key={c}>{c}</li>)}</ul>
+    <ul className='mt-2 space-y-1' style={{fontFamily:'monospace'}}>{recovery.map((c:string)=><li key={c}>{c}</li>)}</ul>
    </div>}
    {mfaEnabled===null&&<p>Checking MFA status…</p>}
    {mfaEnabled===false&&!setup&&<button className='btn' onClick={startSetup}>Enable MFA</button>}
