@@ -9,7 +9,7 @@ export async function GET(){const s=await getSession();if(!s)return NextResponse
  const gmailConnected=!!(ws?.gmailEmail&&ws?.gmailAppPasswordEncrypted);
  return NextResponse.json({businessName:ws?.businessName||'',fromEmail:ws?.fromEmail||'',replyToEmail:ws?.replyToEmail||'',
   provider:emailProvider(),gmailConfigured:!!(gmailUser()&&process.env.GMAIL_APP_PASSWORD),
-  gmailConnected,gmailMasked:gmailConnected?maskEmail(ws.gmailEmail):'',gmailConnectedAt:ws?.gmailConnectedAt||null});}
+  gmailConnected,gmailMasked:gmailConnected?maskEmail(ws?.gmailEmail||''):'',gmailConnectedAt:ws?.gmailConnectedAt||null});}
 export async function PATCH(req:Request){const s=await getSession();if(!s)return NextResponse.json({error:'Unauthorized'},{status:401});
  if(!sameOrigin(req))return NextResponse.json({error:'Bad request origin.'},{status:403});
  const b=await req.json().catch(()=>({}));
