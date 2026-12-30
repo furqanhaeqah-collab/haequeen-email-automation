@@ -1,6 +1,6 @@
 'use client';import {useState} from 'react';import Link from 'next/link';
-import {Mail,Users,Workflow,Settings,LayoutDashboard,Crown,Sparkles,Menu,X} from 'lucide-react';
-const LINKS=[['Dashboard','/dashboard',LayoutDashboard],['Upload & Send','/contacts',Users],['Sequences','/sequences',Workflow],['Settings','/settings',Settings]] as const;
+import {Mail,Users,Workflow,Settings,LayoutDashboard,Crown,Sparkles,Menu,X,Bot} from 'lucide-react';
+const LINKS=[['Dashboard','/dashboard',LayoutDashboard],['Upload & Send','/contacts',Users],['Sequences','/sequences',Workflow],['AI Automations','/ai-automations',Bot],['Settings','/settings',Settings]] as const;
 export default function Nav(){const [open,setOpen]=useState(false);
  return <aside className='app-nav w-full md:w-64 md:min-h-screen shrink-0 text-white p-4 md:p-6 space-y-3 pattern'
  style={{background:'linear-gradient(180deg,#000000,#0a1430 55%,#0038b8)'}}>

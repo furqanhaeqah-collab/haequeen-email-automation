@@ -34,3 +34,12 @@
 
 ## Environment variables (names only)
 `DATABASE_URL`, `JWT_SECRET`, `CRON_SECRET`, `APP_URL`, `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_SENDING_DISABLED`, `EMAIL_HOURLY_LIMIT`, `EMAIL_DAILY_LIMIT`, `ALLOWED_SENDER_DOMAINS`, `TRACKING_SECRET`, `VERIFY_FROM_EMAIL`, `MFA_ENCRYPTION_KEY` (optional but recommended).
+
+## AI store-event automations (added 2026-12-30)
+- Events: `account_created` (welcome, immediate), `cart_abandoned` (reminder after 2 days, cancelled if an order is placed — checked both when the order event arrives and again at send time), `order_placed` (thank-you), `order_dispatched`, `order_delivered`. One on/off toggle per event type per workspace.
+- Server webhook `POST /api/webhooks/[workspace_id]/event` requires the workspace `x-webhook-secret` header (fail closed, constant-time compare, rate-limited, rejections audit-logged). Recommended for Shopify/WooCommerce/server order events.
+- Browser snippet uses a per-workspace **public key** (`/api/public/events/[public_key]`), never the webhook secret. Controls: owner-set allowed-domain origin check (events rejected until a domain is saved), 20/hour per IP, 3/day per recipient, 200/day per workspace, dedupe, unsubscribe + sender limits in the queue.
+- Idempotency: `BusinessEvent` unique `(workspaceId, eventId)`; the same event sent twice never queues two emails.
+- AI generation is server-side only (`AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` env; OpenAI-compatible chat completions). Fixed system prompt; customer/order fields are treated as untrusted data, never instructions (prompt-injection guard). Output must be JSON subject+body, length-capped, HTML stripped, then escaped again by `emailHtml()`. Only the owner's safe http/https store link may be appended. If the key is missing or the AI call fails, built-in templates are used.
+- Data sent to the AI provider (only when a key is configured): business name, customer first name, event type, order id/total, item summary. Never passwords, keys, or customer lists.
+- Welcome/cart emails are marketing (unsubscribe respected); order/dispatch/delivered are transactional. All go through the existing queue, sending limits and kill switch. Test events from the UI go only to the owner's own account email.

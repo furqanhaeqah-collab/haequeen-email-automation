@@ -28,3 +28,8 @@ Date: 2026-12-30 (updated same day for MFA). Method: full source inspection of e
 - Brute-force, CSRF, rate-limit behaviour under serverless multi-instance: code-reviewed only; in-memory limits are per-instance (documented remaining risk).
 - Field-level encryption beyond MFA secrets, admin suspension UI: not implemented (documented, not faked).
 - Email deliverability/SPF/DKIM/DMARC: pending owner domain verification in Resend.
+
+## AI store-event automations (2026-12-30)
+- Static checks: event type allowlist, email validation, secret fail-closed on server webhook, public endpoint domain/rate-limit checks, `(workspaceId,eventId)` dedupe, cart cancellation logic (order event + send-time recheck), marketing vs transactional unsubscribe handling, AI output JSON/length/HTML-strip guards, template fallback when no AI key.
+- Live checks after deploy: homepage/login render, AI Automations page requires login, event webhook rejects requests without the secret, public endpoint rejects unknown keys/domains. No real customer emails sent; UI test events go only to the owner's own email.
+- Not tested with a live AI key (none configured yet) or a real Shopify/WooCommerce store; template fallback covers sending until the owner sets `AI_API_KEY`.

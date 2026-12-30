@@ -38,3 +38,7 @@ Date: 2026-12-30 (updated same day for MFA). Scope: existing Next.js App Router 
 - Dependencies: Next 14.2.5 / Prisma 5.18 / resend 3.5 / exceljs 4.4 / qrcode 1.5.4 — no blind upgrades made; run `npm audit` regularly and upgrade in a tested branch. No lockfile was present in the repo root listing; commit `package-lock.json`.
 - A Resend API key was exposed in a screenshot on 2026-12-28. Rotation is unconfirmed — **revoke that key in Resend and issue a new one** (value intentionally not recorded here).
 - Sender domain SPF/DKIM/DMARC verification in Resend is still pending; until then only the testing sender/account email can send reliably.
+
+## Update 2026-12-30 — AI store-event automations
+- Added event webhook (secret, fail closed), public browser-snippet endpoint (public key + allowed-domain + rate limits), `BusinessEvent` dedupe, cart-reminder cancellation on order, per-event toggles, optional server-side AI email writing with template fallback and prompt-injection guards. See SECURITY_IMPLEMENTATION.md.
+- Remaining risk: browser-snippet events are inherently less trustworthy than the secret server webhook (origin headers can be spoofed by non-browser clients); mitigated by domain allowlist, per-IP/recipient/workspace caps, dedupe and queue limits. Order events should use the secret webhook.

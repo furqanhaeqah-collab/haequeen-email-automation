@@ -32,11 +32,23 @@ model Workspace {
   fromEmail     String           @default("")
   replyToEmail  String           @default("")
   webhookSecret String           @default(cuid())
+  // Public key for the browser snippet. Safe to show in website code;
+  // it is NOT the webhook secret and cannot read any data.
+  publicEventKey String          @unique @default(cuid())
+  // Comma-separated domains allowed to send browser events, e.g. shop.com
+  allowedDomains String          @default("")
+  // AI event automations: one on/off switch per business event type.
+  aiWelcomeEnabled   Boolean     @default(true)
+  aiCartEnabled      Boolean     @default(true)
+  aiOrderEnabled     Boolean     @default(true)
+  aiDispatchEnabled  Boolean     @default(true)
+  aiDeliveredEnabled Boolean     @default(true)
   createdAt     DateTime         @default(now())
   users         User[]
   contacts      Contact[]
   sequences     Sequence[]
   scheduled     ScheduledEmail[]
+  businessEvents BusinessEvent[]
 }
 
 model User {
@@ -126,11 +138,43 @@ model ScheduledEmail {
   openedAt    DateTime?
   clickedAt   DateTime?
   error       String?     @db.Text
+  // marketing = respects unsubscribe; transactional = order updates.
+  category    String      @default("marketing")
+  // Set when this email was queued by a business event (AI automations).
+  businessEventId String?
   createdAt   DateTime    @default(now())
 
   @@index([status, sendAt])
   @@index([workspaceId, status])
   @@index([workspaceId, sentAt])
+  @@index([businessEventId])
+}
+
+// Business events sent by the owner's website/store webhook
+// (account created, cart abandoned, order placed/dispatched/delivered).
+// eventId is the store's own idempotency key: the same event sent twice
+// can never queue two emails.
+model BusinessEvent {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  eventId        String
+  type           String
+  customerEmail  String
+  customerName   String    @default("")
+  orderId        String    @default("")
+  summary        String    @default("") @db.Text
+  // queued | scheduled | sent | skipped | cancelled | disabled | duplicate
+  status         String    @default("queued")
+  scheduledFor   DateTime?
+  processedAt    DateTime?
+  scheduledEmailId String?
+  occurredAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([workspaceId, eventId])
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, type, customerEmail])
 }
 
 // Security audit trail. Stores masked emails only; never passwords, tokens,

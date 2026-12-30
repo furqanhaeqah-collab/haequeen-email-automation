@@ -12,6 +12,19 @@ async function underLimits(workspaceId:string):Promise<boolean>{
  ]);
  return hour<HOURLY_LIMIT&&day<DAILY_LIMIT;
 }
+// Cart reminder check at send time: if the customer placed an order after
+// abandoning the cart, the reminder must not go out.
+async function cartReminderCancelled(e:any):Promise<boolean>{
+ if(!e.businessEventId)return false;
+ const event=await (db as any).businessEvent.findUnique({where:{id:e.businessEventId}}).catch(()=>null);
+ if(!event||event.type!=='cart_abandoned')return false;
+ const order=await (db as any).businessEvent.findFirst({
+  where:{workspaceId:e.workspaceId,type:'order_placed',customerEmail:event.customerEmail,createdAt:{gt:event.createdAt}},
+ });
+ if(!order)return false;
+ await (db as any).businessEvent.update({where:{id:event.id},data:{status:'cancelled',processedAt:new Date()}}).catch(()=>{});
+ return true;
+}
 // Sends every pending email whose time has come. Called by cron route and
 // opportunistically after queueing / opening contacts.
 export async function processQueue(take=50){
@@ -20,7 +33,9 @@ export async function processQueue(take=50){
  let sent=0,failed=0,skipped=0;
  const limitCache=new Map<string,boolean>();
  for(const e of due){
-  if(e.contact.status!=='subscribed'){await db.scheduledEmail.update({where:{id:e.id},data:{status:'skipped'}});skipped++;continue;}
+  // Marketing respects unsubscribe; transactional order updates still go.
+  if(e.contact.status!=='subscribed'&&(e as any).category!=='transactional'){await db.scheduledEmail.update({where:{id:e.id},data:{status:'skipped'}});skipped++;continue;}
+  if(await cartReminderCancelled(e)){await db.scheduledEmail.update({where:{id:e.id},data:{status:'skipped'}});skipped++;continue;}
   if(!limitCache.has(e.workspaceId))limitCache.set(e.workspaceId,await underLimits(e.workspaceId));
   if(!limitCache.get(e.workspaceId)){
    // Leave pending; it will go out when the window allows. Audit once per run.
@@ -32,7 +47,10 @@ export async function processQueue(take=50){
   const claimed=await db.scheduledEmail.updateMany({where:{id:e.id,status:'pending'},data:{attempts:{increment:1}}});
   if(claimed.count===0)continue;
   try{await sendEmail({from:`${stripHeader(e.workspace.businessName||e.workspace.name)} <${e.workspace.fromEmail}>`,replyTo:e.workspace.replyToEmail||undefined,to:e.contact.email,subject:e.subject,html:emailHtml(e.body,e.id,e.contact.unsubscribeToken)});
-   await db.scheduledEmail.update({where:{id:e.id},data:{status:'sent',sentAt:new Date(),error:null}});sent++;}
+   await db.scheduledEmail.update({where:{id:e.id},data:{status:'sent',sentAt:new Date(),error:null}});sent++;
+   if((e as any).businessEventId)
+    await (db as any).businessEvent.update({where:{id:(e as any).businessEventId},data:{status:'sent',processedAt:new Date()}}).catch(()=>{});
+  }
   catch(err:any){const attempts=e.attempts+1;
    await db.scheduledEmail.update({where:{id:e.id},data:{error:String(err.message||'send failed').slice(0,300),status:attempts>=3?'failed':'pending',sendAt:new Date(Date.now()+attempts*600000)}});failed++;}
  }
