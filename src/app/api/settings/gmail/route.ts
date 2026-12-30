@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';import {db} from '@/lib/db';import {getSession} from '@/lib/auth';
 import {cleanEmail,isValidEmail,sameOrigin,maskEmail} from '@/lib/security';
 import {encryptSecret,decryptSecret} from '@/lib/secretBox';
-import {testGmailConnection} from '@/lib/email';
+import {testGmailConnection,sendEmail} from '@/lib/email';
 import {hitLimit,clientIp} from '@/lib/ratelimit';
 import {audit} from '@/lib/audit';
 
@@ -37,6 +37,26 @@ export async function POST(req:Request){
  const b=await req.json().catch(()=>({}));
  const ws=await workspaceGmail(s.workspaceId);
 
+ if(b.action==='test-email'){
+  // Send one test email to the owner's own account email only.
+  if(!ws?.gmailEmail||!ws?.gmailAppPasswordEncrypted)
+   return NextResponse.json({error:'Connect your Gmail first, then send a test email.'},{status:400});
+  const pass=decryptSecret(ws.gmailAppPasswordEncrypted);
+  if(!pass)return NextResponse.json({error:'Saved Gmail connection could not be read. Please disconnect and connect again.'},{status:400});
+  const me=await db.user.findUnique({where:{id:s.userId},select:{email:true}});
+  if(!me)return NextResponse.json({error:'Unauthorized'},{status:401});
+  try{
+   await sendEmail({from:`HaeQueen Email <${ws.gmailEmail}>`,to:me.email,
+    subject:'Test email — your Gmail is connected',
+    html:'<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>It works.</h2><p>This test email was sent from your own connected Gmail through HaeQueen Email Automation. Your clients will receive emails from this address.</p></div>',
+    gmail:{user:ws.gmailEmail,pass}});
+   await audit('gmail_test_email_sent',{workspaceId:s.workspaceId,userId:s.userId,email:me.email});
+   return NextResponse.json({ok:true,...statusOf(ws),message:`Test email sent to ${maskEmail(me.email)}. Check your inbox (and spam folder).`});
+  }catch(err:any){
+   await audit('gmail_test_email_failed',{workspaceId:s.workspaceId,userId:s.userId,email:me.email});
+   return NextResponse.json({error:String(err.message||'Test email could not be sent.')},{status:400});
+  }
+ }
  if(b.action==='test'){
   if(!ws?.gmailEmail||!ws?.gmailAppPasswordEncrypted)
    return NextResponse.json({error:'No Gmail is connected yet.'},{status:400});

@@ -1,4 +1,4 @@
-'use client';import {useEffect,useState} from 'react';import Link from 'next/link';import Nav from '@/components/Nav';
+'use client';import {useEffect,useState} from 'react';import Link from 'next/link';import Nav from '@/components/Nav';import {Mail,KeyRound,CheckCircle2,Send,Unplug,ExternalLink,ShieldCheck} from 'lucide-react';
 export default function Page(){
  const [f,setF]=useState<any>({businessName:'',fromEmail:'',replyToEmail:''});const [msg,setMsg]=useState('');
  const [mfaEnabled,setMfaEnabled]=useState<boolean|null>(null);
@@ -8,6 +8,7 @@ export default function Page(){
  const [mfaMsg,setMfaMsg]=useState('');
  const [provider,setProvider]=useState('');const [gmailConfigured,setGmailConfigured]=useState(false);
  const [gmailConnected,setGmailConnected]=useState(false);const [gmailMasked,setGmailMasked]=useState('');
+ const [wizardStep,setWizardStep]=useState(1);const [gmailSuccess,setGmailSuccess]=useState(false);
  const [gmailEmail,setGmailEmail]=useState('');const [appPassword,setAppPassword]=useState('');const [gmailMsg,setGmailMsg]=useState('');const [gmailBusy,setGmailBusy]=useState(false);
  useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(d=>{if(!d)return;setF({businessName:d.businessName||'',fromEmail:d.fromEmail||'',replyToEmail:d.replyToEmail||''});setProvider(d.provider||'');setGmailConfigured(!!d.gmailConfigured);setGmailConnected(!!d.gmailConnected);setGmailMasked(d.gmailMasked||'');});
   fetch('/api/auth/mfa/status').then(r=>r.json()).then(d=>setMfaEnabled(!!d.enabled)).catch(()=>setMfaEnabled(false));},[]);
@@ -30,18 +31,21 @@ export default function Page(){
  async function connectGmail(e:any){e.preventDefault();setGmailBusy(true);setGmailMsg('');
   const r=await fetch('/api/settings/gmail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connect',gmailEmail,appPassword})});
   const d=await r.json().catch(()=>({}));setGmailBusy(false);setAppPassword('');
-  if(r.ok){setGmailConnected(true);setGmailMasked(d.gmailMasked||'');setF((prev:any)=>({...prev,fromEmail:d.fromEmail||gmailEmail}));setGmailMsg(d.message||'Gmail connected.');}
+  if(r.ok){setGmailConnected(true);setGmailSuccess(true);setGmailMasked(d.gmailMasked||'');setF((prev:any)=>({...prev,fromEmail:d.fromEmail||gmailEmail}));setGmailMsg(d.message||'Gmail connected.');}
   else setGmailMsg(d.error||'Could not connect Gmail. Please check and try again.');}
  async function testGmail(){setGmailBusy(true);setGmailMsg('');
   const r=await fetch('/api/settings/gmail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test'})});
   const d=await r.json().catch(()=>({}));setGmailBusy(false);setGmailMsg(d.message||d.error||'Test finished.');}
+ async function sendTestEmail(){setGmailBusy(true);setGmailMsg('');
+  const r=await fetch('/api/settings/gmail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test-email'})});
+  const d=await r.json().catch(()=>({}));setGmailBusy(false);setGmailMsg(d.message||d.error||'Test email finished.');}
  async function disconnectGmail(){setGmailBusy(true);setGmailMsg('');
   const r=await fetch('/api/settings/gmail',{method:'DELETE'});
   const d=await r.json().catch(()=>({}));setGmailBusy(false);
   if(r.ok){setGmailConnected(false);setGmailMasked('');}
   setGmailMsg(d.message||d.error||'Disconnected.');}
  return <div className='flex flex-col md:flex-row min-h-screen'><Nav/><main className='flex-1 min-w-0 w-full p-4 sm:p-6 md:p-8 space-y-4'>
-  <section className='hero'><span className='chip'>⚙️ Sender Settings</span><h1 className='mt-3'>The name your clients will see 👑</h1><p className='mt-2'>Save your sender name and email, then go to Upload &amp; Send and press Send.</p></section>
+  <section className='hero'><span className='chip'><Mail size={14}/> Sender Settings</span><h1 className='mt-3'>The name your clients will see</h1><p className='mt-2'>Save your sender name and email, then go to Upload &amp; Send and press Send.</p></section>
   <p>This name and email will appear on every email your clients receive. After saving, go back to <Link className='underline font-semibold' href='/contacts'>Upload &amp; Send</Link> and press Send.</p>
   {msg&&<p className='card max-w-xl'>{msg}</p>}
   <form onSubmit={save} className='card space-y-3 max-w-xl'>
@@ -50,33 +54,56 @@ export default function Page(){
    <label className='block'>Reply-To Email (replies come here)<input className='input w-full' placeholder='furqanhaeqah@gmail.com' value={f.replyToEmail} onChange={e=>setF({...f,replyToEmail:e.target.value})}/></label>
    <button className='btn'>Save Settings</button>
   </form>
-  <section className='card space-y-3 max-w-xl'>
-   <h2 className='text-lg font-semibold'>📧 Connect your Gmail</h2>
-   <p>Connect <strong>your own Gmail</strong> here and your emails will send from it — no domain verification needed. Your App Password is stored encrypted and is never shown again.</p>
-   {gmailMsg&&<p className='p-3 rounded-xl' style={{background:'#eef4ff'}}>{gmailMsg}</p>}
+  <section className='card space-y-3 max-w-xl pop-in'>
+   <h2 className='text-lg font-semibold flex items-center gap-2'><Mail size={19}/> Connect your Gmail</h2>
+   <p>Connect <strong>your own Gmail</strong> here and your emails will send from it — no domain verification needed. Your App Password is stored encrypted and is never shown again. <span className='help-tip' title='An App Password is a special 16-character password Google gives one app. It is not your account password and you can delete it any time in your Google Account.'>?</span></p>
+   {gmailSuccess&&gmailConnected&&<div className='confetti' aria-hidden='true'>{['#0052ff','#000','#6ea8ff','#0038b8','#93c5fd','#111827','#0052ff','#6ea8ff'].map((c,i)=><i key={i} style={{left:(8+i*12)+'%',background:c,animationDelay:(i*0.07)+'s'}}/>)}</div>}
+   {gmailMsg&&<p className='p-3 rounded-xl pop-in' style={{background:'#eef4ff'}}>{gmailMsg}</p>}
    {gmailConnected?<div className='space-y-3'>
-    <p>✅ Connected as <strong>{gmailMasked}</strong>. Sender Email above is set to this Gmail.</p>
+    <p className='flex items-center gap-2'><CheckCircle2 size={18} style={{color:'var(--blue)'}}/> Connected as <strong>{gmailMasked}</strong>. Sender Email above is set to this Gmail.</p>
     <div className='flex flex-wrap gap-2'>
-     <button className='btn' disabled={gmailBusy} onClick={testGmail}>Test connection</button>
-     <button className='btn' disabled={gmailBusy} onClick={disconnectGmail}>Disconnect Gmail</button>
+     <button className='btn btn-gold' disabled={gmailBusy} onClick={sendTestEmail}>{gmailBusy?<span className='spinner'/>:<Send size={15}/>} Send test email to me</button>
+     <button className='btn' disabled={gmailBusy} onClick={testGmail}>{gmailBusy?<span className='spinner'/>:<ShieldCheck size={15}/>} Test connection</button>
+     <button className='btn' disabled={gmailBusy} onClick={disconnectGmail}><Unplug size={15}/> Disconnect</button>
     </div>
     <p className='text-sm'>To use a different Gmail, disconnect first, then connect the new one.</p>
-   </div>:<form onSubmit={connectGmail} className='space-y-3'>
-    <ol className='list-decimal ml-5 space-y-1 text-sm'>
-     <li>Open your Google Account → <strong>Security</strong> → turn on <strong>2-Step Verification</strong>.</li>
-     <li>Search <strong>App passwords</strong>, create one (name it HaeQueen Email), and copy the 16-character password.</li>
-     <li>Paste your Gmail address and that App Password below — <strong>not</strong> your normal account password.</li>
-    </ol>
-    <label className='block'>Your Gmail address<input className='input w-full' placeholder='yourname@gmail.com' autoComplete='email' value={gmailEmail} onChange={e=>setGmailEmail(e.target.value)}/></label>
-    <label className='block'>Gmail App Password<input className='input w-full' type='password' placeholder='16-character App Password' autoComplete='off' value={appPassword} onChange={e=>setAppPassword(e.target.value)}/></label>
-    <button className='btn' disabled={gmailBusy}>{gmailBusy?'Checking…':'Connect & test Gmail'}</button>
-   </form>}
+   </div>:<div className='space-y-4'>
+    <div className='wizard-steps' aria-label='Gmail connect steps'>
+     {['Your Gmail address','Create App Password','Paste & test'].map((label,i)=>{
+      const n=i+1;return <span key={label} className={'wizard-dot'+(wizardStep===n?' active':wizardStep>n?' done':'')}>{wizardStep>n?<CheckCircle2 size={14}/>:n} {label}</span>;})}
+    </div>
+    {wizardStep===1&&<div className='space-y-3 pop-in'>
+     <label className='block'>Your Gmail address <span className='help-tip' title='The exact Gmail your clients will see as the sender.'>?</span>
+      <input className='input w-full' placeholder='yourname@gmail.com' autoComplete='email' value={gmailEmail} onChange={e=>setGmailEmail(e.target.value)}/></label>
+     <button className='btn' disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmailEmail)} onClick={()=>setWizardStep(2)}>Next: create App Password</button>
+    </div>}
+    {wizardStep===2&&<div className='space-y-3 pop-in'>
+     <ol className='list-decimal ml-5 space-y-2 text-sm'>
+      <li>Open <a className='underline font-semibold' href='https://myaccount.google.com/signinoptions/two-step-verification' target='_blank' rel='noreferrer'>Google 2-Step Verification <ExternalLink size={13} style={{display:'inline'}}/></a> and turn it <strong>on</strong> for {gmailEmail||'your Gmail'}.</li>
+      <li>Open <a className='underline font-semibold' href='https://myaccount.google.com/apppasswords' target='_blank' rel='noreferrer'>Google App passwords <ExternalLink size={13} style={{display:'inline'}}/></a>, name it <strong>HaeQueen Email</strong>, and create it.</li>
+      <li>Copy the 16-character password Google shows. You will paste it in the next step — never share it in chat.</li>
+     </ol>
+     <div className='flex flex-wrap gap-2'>
+      <button className='btn' onClick={()=>setWizardStep(1)}>Back</button>
+      <button className='btn btn-gold' onClick={()=>setWizardStep(3)}><KeyRound size={15}/> I have my App Password</button>
+     </div>
+    </div>}
+    {wizardStep===3&&<form onSubmit={connectGmail} className='space-y-3 pop-in'>
+     <p className='text-sm'>Connecting <strong>{gmailEmail}</strong>. We test the connection before saving anything.</p>
+     <label className='block'>Gmail App Password <span className='help-tip' title='The 16-character App Password from Google, not your normal account password. Stored encrypted, never shown again.'>?</span>
+      <input className='input w-full' type='password' placeholder='16-character App Password' autoComplete='off' value={appPassword} onChange={e=>setAppPassword(e.target.value)}/></label>
+     <div className='flex flex-wrap gap-2'>
+      <button type='button' className='btn' disabled={gmailBusy} onClick={()=>setWizardStep(2)}>Back</button>
+      <button className='btn btn-gold' disabled={gmailBusy||appPassword.replace(/\s/g,'').length<12}>{gmailBusy?<span className='spinner'/>:<ShieldCheck size={15}/>} {gmailBusy?'Testing connection…':'Test & connect Gmail'}</button>
+     </div>
+    </form>}
+   </div>}
    <p className='text-sm'>Honest limits: Gmail caps daily sending (about 500/day for a normal account) and bulk email from Gmail can land in spam more easily than a verified domain. For large lists, a verified sending domain is still better.</p>
   </section>
   <p className='text-sm'>Webhook: POST /api/webhooks/[workspace_id]/lead with JSON name/email/phone. Optional x-webhook-secret header.</p>
 
   <section className='card space-y-3 max-w-xl'>
-   <h2 className='text-lg font-semibold'>🔐 Account Security — Two-Step Verification (MFA)</h2>
+   <h2 className='text-lg font-semibold flex items-center gap-2'><ShieldCheck size={19}/> Account Security — Two-Step Verification (MFA)</h2>
    <p>Optional extra lock for your account. When it is on, logging in also needs a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, etc.).</p>
    {mfaMsg&&<p className='p-3 rounded-xl' style={{background:'#eef4ff'}}>{mfaMsg}</p>}
    {recovery.length>0&&<div className='p-3 rounded-xl' style={{background:'#fff7e0'}}>
