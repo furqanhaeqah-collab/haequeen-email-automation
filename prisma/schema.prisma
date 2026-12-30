@@ -40,7 +40,7 @@ model Workspace {
   webhookSecret String           @default(cuid())
   // Public key for the browser snippet. Safe to show in website code;
   // it is NOT the webhook secret and cannot read any data.
-  publicEventKey String          @unique @default(cuid())
+  publicEventKey String          @default("") // generated on first AI Automations visit; unique-by-generation, not a DB unique column (existing rows)
   // Comma-separated domains allowed to send browser events, e.g. shop.com
   allowedDomains String          @default("")
   // AI event automations: one on/off switch per business event type.

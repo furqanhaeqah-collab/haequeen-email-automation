@@ -29,7 +29,7 @@ export async function POST(req:Request,{params}:{params:{public_key:string}}){
  const ip=clientIp(req);
  if(hitLimit(`public-event:${ip}`,20,3600000))
   return NextResponse.json({error:'Too many requests.'},{status:429,headers});
- const ws=await db.workspace.findUnique({where:{publicEventKey:params.public_key}});
+ const ws=params.public_key?await db.workspace.findFirst({where:{publicEventKey:params.public_key}}):null;
  if(!ws)return NextResponse.json({error:'Unknown public key.'},{status:404,headers});
  // Domain allowlist: owner sets their shop domain in AI Automations.
  const allowed=(ws.allowedDomains||'').split(',').map(d=>d.trim().toLowerCase().replace(/^www\./,'')).filter(Boolean);

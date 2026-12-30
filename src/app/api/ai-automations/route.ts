@@ -6,14 +6,18 @@ import {aiConfigured} from '@/lib/aiEmail';
 import {handleBusinessEvent} from '@/lib/businessEvents';
 import {processQueue} from '@/lib/processQueue';
 import {audit} from '@/lib/audit';
+import {randomBytes} from 'crypto';
 
 const TOGGLES=['aiWelcomeEnabled','aiCartEnabled','aiOrderEnabled','aiDispatchEnabled','aiDeliveredEnabled'];
 
 export async function GET(){
  const s=await getSession();
  if(!s)return NextResponse.json({error:'Unauthorized'},{status:401});
- const ws=await db.workspace.findUnique({where:{id:s.workspaceId}});
+ let ws=await db.workspace.findUnique({where:{id:s.workspaceId}});
  if(!ws)return NextResponse.json({error:'Workspace not found'},{status:404});
+ if(!ws.publicEventKey){
+  ws=await db.workspace.update({where:{id:ws.id},data:{publicEventKey:'pk_'+randomBytes(18).toString('base64url')}});
+ }
  const app=(process.env.APP_URL||'https://haequeen-email-automation.vercel.app').replace(/\/$/,'');
  const events=await (db as any).businessEvent.findMany({
   where:{workspaceId:s.workspaceId},orderBy:{createdAt:'desc'},take:30,
