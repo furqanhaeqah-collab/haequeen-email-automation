@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';import bcrypt from 'bcryptjs';import {db} from '@/lib/db';import {createSession,AuthConfigError} from '@/lib/auth';import {TEMPLATES} from '@/lib/templates';
 import {clientIp,hitLimit} from '@/lib/ratelimit';
 import {makeVerifyToken,sendVerificationEmail} from '@/lib/verify';
-import {cleanEmail,cleanText,isValidEmail,sameOrigin,strongPassword,senderAllowed} from '@/lib/security';
+import {cleanEmail,cleanText,isValidEmail,sameOrigin,strongPassword,senderAllowed,senderErrorMessage} from '@/lib/security';
 import {audit} from '@/lib/audit';
 export async function POST(req:Request){
  if(!sameOrigin(req))return NextResponse.json({error:'Bad request origin.'},{status:403});
@@ -16,7 +16,7 @@ export async function POST(req:Request){
  const weak=strongPassword(String(b.password||''));
  if(weak)return NextResponse.json({error:weak},{status:400});
  const fromEmail=cleanEmail(b.fromEmail||email);
- if(!senderAllowed(fromEmail,email))return NextResponse.json({error:'Sender Email must be your account email until your domain is verified with the email provider.'},{status:400});
+ if(!senderAllowed(fromEmail,email))return NextResponse.json({error:senderErrorMessage()},{status:400});
  const existing=await db.user.findUnique({where:{email}});
  if(existing)return NextResponse.json({error:'An account with this email already exists. Please log in instead.'},{status:409});
  const vt=makeVerifyToken();

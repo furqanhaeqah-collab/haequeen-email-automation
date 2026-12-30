@@ -21,7 +21,7 @@
 ## Abuse prevention
 - Per-account sent limits: `EMAIL_HOURLY_LIMIT` (default 100), `EMAIL_DAILY_LIMIT` (default 500), enforced in the queue worker.
 - `EMAIL_SENDING_DISABLED=true` emergency kill switch checked in campaign send and queue worker and the mail sender.
-- Sender anti-impersonation (account email / testing sender / `ALLOWED_SENDER_DOMAINS`), unsubscribe suppression respected in queue and webhook, duplicate-send guards (campaignQueuedAt + row claim), endpoint rate limits, upload caps (2 MB / 1000 rows).
+- Sender anti-impersonation (Gmail mode: exact `GMAIL_USER` only; Resend mode: account email / testing sender / `ALLOWED_SENDER_DOMAINS`), unsubscribe suppression respected in queue and webhook, duplicate-send guards (campaignQueuedAt + row claim), endpoint rate limits, upload caps (2 MB / 1000 rows).
 
 ## Injection / browser
 - Prisma parameterised queries only. Email HTML escaped, header fields CR/LF-stripped, signed click-tracking links (HMAC, `TRACKING_SECRET` or JWT secret), CSP + nosniff + Referrer-Policy + frame denial headers, same-origin check on mutating routes.
@@ -33,7 +33,7 @@
 - `AuditLog`: login success/failure, MFA required/enabled/disabled/failed attempts, registration, password reset request/done, settings change, campaign queued, rate-limit hits, webhook rejections, export, account deletion. Masked emails only.
 
 ## Environment variables (names only)
-`DATABASE_URL`, `JWT_SECRET`, `CRON_SECRET`, `APP_URL`, `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_SENDING_DISABLED`, `EMAIL_HOURLY_LIMIT`, `EMAIL_DAILY_LIMIT`, `ALLOWED_SENDER_DOMAINS`, `TRACKING_SECRET`, `VERIFY_FROM_EMAIL`, `MFA_ENCRYPTION_KEY` (optional but recommended).
+`DATABASE_URL`, `JWT_SECRET`, `CRON_SECRET`, `APP_URL`, `EMAIL_PROVIDER`, `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Gmail mode), `RESEND_API_KEY`, `EMAIL_SENDING_DISABLED`, `EMAIL_HOURLY_LIMIT`, `EMAIL_DAILY_LIMIT`, `ALLOWED_SENDER_DOMAINS`, `TRACKING_SECRET`, `VERIFY_FROM_EMAIL`, `MFA_ENCRYPTION_KEY` (optional but recommended).
 
 ## AI store-event automations (added 2026-12-30)
 - Events: `account_created` (welcome, immediate), `cart_abandoned` (reminder after 2 days, cancelled if an order is placed — checked both when the order event arrives and again at send time), `order_placed` (thank-you), `order_dispatched`, `order_delivered`. One on/off toggle per event type per workspace.
@@ -43,3 +43,8 @@
 - AI generation is server-side only (`AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` env; OpenAI-compatible chat completions). Fixed system prompt; customer/order fields are treated as untrusted data, never instructions (prompt-injection guard). Output must be JSON subject+body, length-capped, HTML stripped, then escaped again by `emailHtml()`. Only the owner's safe http/https store link may be appended. If the key is missing or the AI call fails, built-in templates are used.
 - Data sent to the AI provider (only when a key is configured): business name, customer first name, event type, order id/total, item summary. Never passwords, keys, or customer lists.
 - Welcome/cart emails are marketing (unsubscribe respected); order/dispatch/delivered are transactional. All go through the existing queue, sending limits and kill switch. Test events from the UI go only to the owner's own account email.
+
+## Gmail sending (added 2026-12-30)
+- `EMAIL_PROVIDER=gmail` sends via Gmail SMTP (`smtp.gmail.com:465`, TLS) with Nodemailer. Credentials are server-environment only: `GMAIL_USER` + `GMAIL_APP_PASSWORD` (a Gmail App Password, not the account password). They are never sent to the browser, stored in the database, or logged; provider errors are mapped to safe messages before being stored on queue rows.
+- No impersonation: the workspace Sender Email must equal `GMAIL_USER` exactly (enforced in Settings, registration, and again at send time). System emails (verification/password reset) also send from the Gmail account in this mode.
+- Reason: Resend cannot send from a Gmail address (gmail.com cannot be domain-verified) and its testing sender only reaches the account owner. Gmail mode needs no domain verification but is bound by Gmail daily limits and spam filtering; queue limits, unsubscribe, kill switch and retries are unchanged.

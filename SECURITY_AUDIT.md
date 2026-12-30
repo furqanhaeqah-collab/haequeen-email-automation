@@ -42,3 +42,7 @@ Date: 2026-12-30 (updated same day for MFA). Scope: existing Next.js App Router 
 ## Update 2026-12-30 — AI store-event automations
 - Added event webhook (secret, fail closed), public browser-snippet endpoint (public key + allowed-domain + rate limits), `BusinessEvent` dedupe, cart-reminder cancellation on order, per-event toggles, optional server-side AI email writing with template fallback and prompt-injection guards. See SECURITY_IMPLEMENTATION.md.
 - Remaining risk: browser-snippet events are inherently less trustworthy than the secret server webhook (origin headers can be spoofed by non-browser clients); mitigated by domain allowlist, per-IP/recipient/workspace caps, dedupe and queue limits. Order events should use the secret webhook.
+
+## Update 2026-12-30 — Gmail sending provider
+- Finding (operational, not a vulnerability): emails to other recipients failed because the sender was a Gmail address on Resend (no verified domain; testing sender is owner-only).
+- Fix: optional `EMAIL_PROVIDER=gmail` (Gmail SMTP + App Password, server env only) with exact-sender enforcement and credential-free error messages. Resend remains available for verified-domain sending.

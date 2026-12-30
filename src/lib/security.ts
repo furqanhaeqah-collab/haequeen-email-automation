@@ -39,11 +39,32 @@ export function verifyClick(id:string,url:string,sig:string):boolean{
  return !!expected&&!!sig&&safeEqual(expected,sig);
 }
 export function sendingDisabled():boolean{return process.env.EMAIL_SENDING_DISABLED==='true';}
+// Which email provider the server is configured to send through.
+// 'gmail' = Gmail SMTP with an App Password (server env only).
+// 'smtp'  = generic SMTP. Anything else = Resend.
+export function emailProvider():string{
+ return String(process.env.EMAIL_PROVIDER||'resend').trim().toLowerCase();
+}
+export function gmailUser():string{return cleanEmail(process.env.GMAIL_USER||'');}
 export function senderAllowed(fromEmail:string,accountEmail:string):boolean{
  const from=cleanEmail(fromEmail);
+ if(emailProvider()==='gmail'){
+  // Gmail only sends as the authenticated Gmail account. The sender must be
+  // that exact address (GMAIL_USER on the server) — no impersonation of any
+  // other address. Before GMAIL_USER is set, allow the account email so the
+  // owner can save settings first; sending still fails safe until the
+  // server env is complete.
+  const gu=gmailUser();
+  return gu?from===gu:from===cleanEmail(accountEmail);
+ }
  if(from===cleanEmail(accountEmail))return true;
  if(from==='onboarding@resend.dev')return true; // Resend testing sender
  const domains=(process.env.ALLOWED_SENDER_DOMAINS||'').split(',').map(d=>d.trim().toLowerCase()).filter(Boolean);
  const domain=from.split('@')[1]||'';
  return domains.includes(domain);
+}
+export function senderErrorMessage():string{
+ if(emailProvider()==='gmail')
+  return 'Gmail sending is on: Sender Email must be the exact Gmail address configured on the server (GMAIL_USER). Gmail cannot send as any other address.';
+ return 'Sender Email must be your account email, the Resend testing sender (onboarding@resend.dev, which only reaches your own inbox), or an address on a domain verified with the email provider. A Gmail address cannot be verified in Resend.';
 }

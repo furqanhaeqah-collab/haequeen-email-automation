@@ -6,7 +6,8 @@ export default function Page(){
  const [recovery,setRecovery]=useState<string[]>([]);
  const [disablePassword,setDisablePassword]=useState('');const [disableCode,setDisableCode]=useState('');
  const [mfaMsg,setMfaMsg]=useState('');
- useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(d=>d&&setF({businessName:d.businessName||'',fromEmail:d.fromEmail||'',replyToEmail:d.replyToEmail||''}));
+ const [provider,setProvider]=useState('');const [gmailConfigured,setGmailConfigured]=useState(false);
+ useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(d=>{if(!d)return;setF({businessName:d.businessName||'',fromEmail:d.fromEmail||'',replyToEmail:d.replyToEmail||''});setProvider(d.provider||'');setGmailConfigured(!!d.gmailConfigured);});
   fetch('/api/auth/mfa/status').then(r=>r.json()).then(d=>setMfaEnabled(!!d.enabled)).catch(()=>setMfaEnabled(false));},[]);
  async function save(e:any){e.preventDefault();const r=await fetch('/api/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});
   const d=await r.json().catch(()=>({}));setMsg(d.message||d.error||'Settings saved.');}
@@ -30,11 +31,18 @@ export default function Page(){
   {msg&&<p className='card max-w-xl'>{msg}</p>}
   <form onSubmit={save} className='card space-y-3 max-w-xl'>
    <label className='block'>Sender Name (shown on the email)<input className='input w-full' placeholder='HaeQueen' value={f.businessName} onChange={e=>setF({...f,businessName:e.target.value})}/></label>
-   <label className='block'>Sender Email (the email your messages are sent from)<input className='input w-full' placeholder='onboarding@resend.dev' value={f.fromEmail} onChange={e=>setF({...f,fromEmail:e.target.value})}/></label>
+   <label className='block'>Sender Email (the email your messages are sent from)<input className='input w-full' placeholder={provider==='gmail'?'yourname@gmail.com':'onboarding@resend.dev'} value={f.fromEmail} onChange={e=>setF({...f,fromEmail:e.target.value})}/></label>
    <label className='block'>Reply-To Email (replies come here)<input className='input w-full' placeholder='furqanhaeqah@gmail.com' value={f.replyToEmail} onChange={e=>setF({...f,replyToEmail:e.target.value})}/></label>
    <button className='btn'>Save Settings</button>
   </form>
-  <p className='text-sm'>Testing: onboarding@resend.dev · Live: your own verified domain (SPF/DKIM in Resend).</p>
+  {provider==='gmail'&&<section className='card space-y-2 max-w-xl'>
+   <h2 className='text-lg font-semibold'>📧 Sending through Gmail</h2>
+   <p>Gmail sending is <strong>on</strong> for this tool{gmailConfigured?'':' (server setup is not finished yet — emails will wait until the site owner completes it)'}.</p>
+   <p>Your <strong>Sender Email above must be the exact Gmail address</strong> configured on the server. Gmail cannot send as any other address, so a different sender will be rejected.</p>
+   <p><strong>Site owner setup (one time):</strong> Google Account → Security → turn on <strong>2-Step Verification</strong> → <strong>App passwords</strong> → create one for this tool. Then set <code>EMAIL_PROVIDER=gmail</code>, <code>GMAIL_USER</code> and <code>GMAIL_APP_PASSWORD</code> in the server environment (Vercel → Settings → Environment Variables) and redeploy. The App Password goes only there — never in chat, never in this page.</p>
+   <p className='text-sm'>Honest limits: Gmail caps how many emails an account can send per day (about 500 for a normal Gmail account), and bulk email from Gmail can land in spam more easily than a verified domain. For large lists, a verified sending domain is still better.</p>
+  </section>}
+  {provider&&provider!=='gmail'&&<p className='text-sm'>Sending provider: {provider}. Testing sender onboarding@resend.dev only reaches your own inbox · Live: your own verified domain (SPF/DKIM in Resend). A Gmail address cannot be verified in Resend.</p>}
   <p className='text-sm'>Webhook: POST /api/webhooks/[workspace_id]/lead with JSON name/email/phone. Optional x-webhook-secret header.</p>
 
   <section className='card space-y-3 max-w-xl'>

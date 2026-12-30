@@ -1,6 +1,6 @@
 # HaeQueen Email Automation
 
-Lightweight multi-tenant email automation for small businesses. Next.js App Router, TypeScript, Tailwind, Lucide, Prisma + MySQL, Resend email sending.
+Lightweight multi-tenant email automation for small businesses. Next.js App Router, TypeScript, Tailwind, Lucide, Prisma + MySQL, Gmail SMTP or Resend email sending.
 
 ## Features
 
@@ -45,8 +45,16 @@ AI writing is optional: set `AI_API_KEY` (and optionally `AI_MODEL`, `AI_BASE_UR
 4. `npm run dev`
 5. Cron every 1 minute: `POST /api/cron/process-queue` with header `x-cron-secret: $CRON_SECRET` (external cron service or Vercel Cron).
 
+## Email sending provider
+
+Choose with `EMAIL_PROVIDER` in the server environment (Vercel → Settings → Environment Variables), then redeploy:
+
+- **`gmail` (no domain verification):** set `GMAIL_USER` to your Gmail address and `GMAIL_APP_PASSWORD` to a Gmail App Password (Google Account → Security → 2-Step Verification on → App passwords). Never use your account password, and never share the App Password in chat. In Settings, Sender Email must be that exact Gmail address — Gmail cannot send as any other address. Honest limits: Gmail caps daily sending (about 500/day for a normal account) and bulk mail can land in spam more easily.
+- **`resend`:** set `RESEND_API_KEY`. Sending to other people needs your own verified domain in Resend (SPF/DKIM/DMARC); the testing sender `onboarding@resend.dev` only reaches your own account email, and a Gmail address cannot be verified in Resend.
+- **`smtp`:** generic `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS`.
+
 ## Limitations
 
-- Verify your sending domain in Resend (SPF/DKIM/DMARC) before emailing other users; the Resend testing sender only reaches your own account email.
+- Gmail mode is limited by Gmail's daily cap and spam filtering; for large lists a verified sending domain (Resend) is better.
 - Google Sheet must be link-shared. No billing/roles yet. Tracking is approximate.
 - Browser-snippet events are rate-limited and domain-checked; for order events the secret server webhook is more trustworthy.
