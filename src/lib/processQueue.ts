@@ -42,7 +42,7 @@ export async function processQueue(take=50){
   // in Settings; the next cron run then sends it.
   const wsGuard:any=e.workspace;
   if(!wsGuard.gmailEmail||!wsGuard.gmailAppPasswordEncrypted){
-   const guardMsg='Connect your Gmail first in Settings — this email is waiting and will send after Gmail is connected.';
+   const guardMsg='First connect your email in Settings. This email is waiting.';
    if(e.error!==guardMsg)await db.scheduledEmail.update({where:{id:e.id},data:{error:guardMsg}});
    skipped++;continue;
   }

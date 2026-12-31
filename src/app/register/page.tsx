@@ -8,7 +8,7 @@ export default function Page(){const [f,setF]=useState<any>({});const [err,setEr
   else setErr(d.error||'Something went wrong. Please check your details and try again.');}
  return <main className='max-w-lg mx-auto p-6 md:p-10'>
   <section className='hero text-center'><span className='chip'><Crown size={14}/> HaeQueen Email</span>
-   <h1 className='mt-3'>Create your workspace 👑</h1><p className='mt-2'>Register your business and your email sequences will be ready automatically. One account per email. Next, we will guide you to connect your Gmail so your emails can send from your own address.</p></section>
+   <h1 className='mt-3'>Create your workspace 👑</h1><p className='mt-2'>Make your free account. One account for one email. Next, we will show you how to connect your Gmail.</p></section>
   <form onSubmit={submit} className='card space-y-3 mt-6'>
    {err&&<p className='p-3 rounded-xl' style={{background:'#fde8e8',fontFamily:'Arial'}}>{err}</p>}
    {FIELDS.map(x=><label key={x.k} className='block' style={{fontFamily:'Arial'}}>{x.label}

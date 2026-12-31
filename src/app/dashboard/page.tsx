@@ -15,7 +15,7 @@ export default async function Page(){const s=await getSession();if(!s)redirect('
  const gmailConnected=!!((ws as any)?.gmailEmail&&(ws as any)?.gmailAppPasswordEncrypted);
  const checklist=[
   {done:verified,label:'Account email verified',hint:verified?'Your account is verified.':'Open the verification email we sent you.',href:'/dashboard'},
-  {done:gmailConnected,label:'Gmail connected',hint:gmailConnected?'Emails send from your own Gmail.':'Connect your Gmail in Settings — no domain needed.',href:'/settings'},
+  {done:gmailConnected,label:'Connect your email',hint:gmailConnected?'Your Gmail is connected.':'Click here to connect your email. It takes about 2 minutes.',href:'/settings?setup=gmail#connect-gmail'},
   {done:!!ws?.fromEmail,label:'Sender set',hint:ws?.fromEmail?`Sending as ${ws.fromEmail}`:'Save your sender name and email.',href:'/settings'},
   {done:contacts>0,label:'First contact added',hint:contacts>0?`${contacts} contact(s) ready.`:'Upload a sheet or add a client manually.',href:'/contacts'},
   {done:sent>0,label:'First email sent',hint:sent>0?`${sent} email(s) sent so far.`:'Press Send on Upload & Send when ready.',href:'/contacts'},

@@ -7,7 +7,8 @@ export async function GET(){const s=await getSession();if(!s)return NextResponse
  // gmailConfigured is a boolean; the Gmail address itself is not exposed to
  // other workspaces.
  const gmailConnected=!!(ws?.gmailEmail&&ws?.gmailAppPasswordEncrypted);
- return NextResponse.json({businessName:ws?.businessName||'',fromEmail:ws?.fromEmail||'',replyToEmail:ws?.replyToEmail||'',
+ const me=await db.user.findUnique({where:{id:s.userId},select:{guideSeenAt:true}});
+ return NextResponse.json({workspaceId:s.workspaceId,guideSeen:!!me?.guideSeenAt,businessName:ws?.businessName||'',fromEmail:ws?.fromEmail||'',replyToEmail:ws?.replyToEmail||'',
   provider:emailProvider(),gmailConfigured:!!(gmailUser()&&process.env.GMAIL_APP_PASSWORD),
   gmailConnected,gmailMasked:gmailConnected?maskEmail(ws?.gmailEmail||''):'',gmailConnectedAt:ws?.gmailConnectedAt||null});}
 export async function PATCH(req:Request){const s=await getSession();if(!s)return NextResponse.json({error:'Unauthorized'},{status:401});
