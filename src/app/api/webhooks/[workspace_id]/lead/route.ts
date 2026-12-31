@@ -20,5 +20,6 @@ export async function POST(req:Request,{params}:{params:{workspace_id:string}}){
  const c=await db.contact.upsert({where:{workspaceId_email:{workspaceId:ws.id,email}},update:{name,phone},create:{workspaceId:ws.id,email,name,phone,tags:'webhook'}});
  // Never silently re-subscribe someone who unsubscribed.
  const owner=await db.user.findFirst({where:{workspaceId:ws.id}});
- const queued=c.status==='subscribed'&&owner&&(await isEmailVerified(owner))?await enqueueSequence(ws.id,c.id,b.sequence==='inquiry'?'inquiry':'welcome'):0;
- return NextResponse.json({ok:true,contactId:c.id,queued});}
+ const gmailConnected=!!((ws as any).gmailEmail&&(ws as any).gmailAppPasswordEncrypted);
+ const queued=c.status==='subscribed'&&gmailConnected&&owner&&(await isEmailVerified(owner))?await enqueueSequence(ws.id,c.id,b.sequence==='inquiry'?'inquiry':'welcome'):0;
+ return NextResponse.json({ok:true,contactId:c.id,queued,...(gmailConnected?{}:{warning:'Contact saved, but no email was queued. Connect your Gmail first in Settings.'})});}

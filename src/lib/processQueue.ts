@@ -37,6 +37,15 @@ export async function processQueue(take=50){
   // Marketing respects unsubscribe; transactional order updates still go.
   if(e.contact.status!=='subscribed'&&(e as any).category!=='transactional'){await db.scheduledEmail.update({where:{id:e.id},data:{status:'skipped'}});skipped++;continue;}
   if(await cartReminderCancelled(e)){await db.scheduledEmail.update({where:{id:e.id},data:{status:'skipped'}});skipped++;continue;}
+  // Clear guard: without this workspace's connected Gmail, leave the email
+  // pending (no attempt burned, no failure) until the owner connects Gmail
+  // in Settings; the next cron run then sends it.
+  const wsGuard:any=e.workspace;
+  if(!wsGuard.gmailEmail||!wsGuard.gmailAppPasswordEncrypted){
+   const guardMsg='Connect your Gmail first in Settings — this email is waiting and will send after Gmail is connected.';
+   if(e.error!==guardMsg)await db.scheduledEmail.update({where:{id:e.id},data:{error:guardMsg}});
+   skipped++;continue;
+  }
   if(!limitCache.has(e.workspaceId))limitCache.set(e.workspaceId,await underLimits(e.workspaceId));
   if(!limitCache.get(e.workspaceId)){
    // Leave pending; it will go out when the window allows. Audit once per run.

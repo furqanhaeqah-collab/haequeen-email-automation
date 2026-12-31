@@ -9,8 +9,9 @@ export default function Page(){
  const [provider,setProvider]=useState('');const [gmailConfigured,setGmailConfigured]=useState(false);
  const [gmailConnected,setGmailConnected]=useState(false);const [gmailMasked,setGmailMasked]=useState('');
  const [wizardStep,setWizardStep]=useState(1);const [gmailSuccess,setGmailSuccess]=useState(false);
+ const [setupMode,setSetupMode]=useState(false);
  const [gmailEmail,setGmailEmail]=useState('');const [appPassword,setAppPassword]=useState('');const [gmailMsg,setGmailMsg]=useState('');const [gmailBusy,setGmailBusy]=useState(false);
- useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(d=>{if(!d)return;setF({businessName:d.businessName||'',fromEmail:d.fromEmail||'',replyToEmail:d.replyToEmail||''});setProvider(d.provider||'');setGmailConfigured(!!d.gmailConfigured);setGmailConnected(!!d.gmailConnected);setGmailMasked(d.gmailMasked||'');});
+ useEffect(()=>{const setup=new URLSearchParams(location.search).get('setup')==='gmail';setSetupMode(setup);if(setup)setTimeout(()=>document.getElementById('connect-gmail')?.scrollIntoView({behavior:'smooth',block:'start'}),350);fetch('/api/settings').then(r=>r.json()).then(d=>{if(!d)return;setF({businessName:d.businessName||'',fromEmail:d.fromEmail||'',replyToEmail:d.replyToEmail||''});setProvider(d.provider||'');setGmailConfigured(!!d.gmailConfigured);setGmailConnected(!!d.gmailConnected);setGmailMasked(d.gmailMasked||'');if(!d.gmailConnected&&d.fromEmail)setGmailEmail(d.fromEmail);});
   fetch('/api/auth/mfa/status').then(r=>r.json()).then(d=>setMfaEnabled(!!d.enabled)).catch(()=>setMfaEnabled(false));},[]);
  async function save(e:any){e.preventDefault();const r=await fetch('/api/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});
   const d=await r.json().catch(()=>({}));setMsg(d.message||d.error||'Settings saved.');}
@@ -54,7 +55,8 @@ export default function Page(){
    <label className='block'>Reply-To Email (replies come here)<input className='input w-full' placeholder='furqanhaeqah@gmail.com' value={f.replyToEmail} onChange={e=>setF({...f,replyToEmail:e.target.value})}/></label>
    <button className='btn'>Save Settings</button>
   </form>
-  <section className='card space-y-3 max-w-xl pop-in'>
+  <section id='connect-gmail' className='card space-y-3 max-w-xl pop-in' style={setupMode&&!gmailConnected?{border:'2px solid #0052ff',boxShadow:'0 0 0 4px #dbeafe,0 18px 40px rgba(0,82,255,.25)',scrollMarginTop:20}:{scrollMarginTop:20}}>
+   {setupMode&&!gmailConnected&&<div className='p-3 rounded-xl' style={{background:'#eef4ff'}}><p className='font-bold'>Welcome — one last step before you can send</p><p className='text-sm mt-1'>Your account is ready. Connect your Gmail below (about 2 minutes): enter your Gmail address, create a Google App Password using the guide, paste it, and press Test &amp; connect. Until Gmail is connected, the Send button stays blocked so no email is queued by mistake. After connecting, send a test email to yourself, then go to Upload &amp; Send.</p></div>}
    <h2 className='text-lg font-semibold flex items-center gap-2'><Mail size={19}/> Connect your Gmail</h2>
    <p>Connect <strong>your own Gmail</strong> here and your emails will send from it — no domain verification needed. Your App Password is stored encrypted and is never shown again. <span className='help-tip' title='An App Password is a special 16-character password Google gives one app. It is not your account password and you can delete it any time in your Google Account.'>?</span></p>
    {gmailSuccess&&gmailConnected&&<div className='confetti' aria-hidden='true'>{['#0052ff','#000','#6ea8ff','#0038b8','#93c5fd','#111827','#0052ff','#6ea8ff'].map((c:string,i:number)=><i key={i} style={{left:(8+i*12)+'%',background:c,animationDelay:(i*0.07)+'s'}}/>)}</div>}

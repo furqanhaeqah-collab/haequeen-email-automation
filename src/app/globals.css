@@ -65,3 +65,5 @@ img,svg,video{max-width:100%}
 .empty-state{text-align:center;padding:22px 12px;color:var(--muted)}
 .empty-state .icon-badge{margin-bottom:10px}
 @media (prefers-reduced-motion:reduce){.confetti i,.pop-in,.spinner{animation:none}}
+
+#connect-gmail:target{outline:3px solid var(--blue);outline-offset:3px}

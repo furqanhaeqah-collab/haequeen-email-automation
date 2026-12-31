@@ -1,14 +1,15 @@
 'use client';import {useEffect,useState} from 'react';import Link from 'next/link';import Nav from '@/components/Nav';
 export default function Page(){
  const [rows,setRows]=useState<any[]>([]);const [f,setF]=useState<any>({emailType:'welcome'});
- const [sheetUrl,setSheetUrl]=useState('');const [gap,setGap]=useState(60);const [manualMode,setManualMode]=useState<'now'|'delay'|'schedule'>('now');const [manualAt,setManualAt]=useState('');const [manualDelay,setManualDelay]=useState(3);const [globalMode,setGlobalMode]=useState<'now'|'delay'>('now');const [globalDelay,setGlobalDelay]=useState(3);const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const [sheetUrl,setSheetUrl]=useState('');const [gap,setGap]=useState(60);const [manualMode,setManualMode]=useState<'now'|'delay'|'schedule'>('now');const [manualAt,setManualAt]=useState('');const [manualDelay,setManualDelay]=useState(3);const [globalMode,setGlobalMode]=useState<'now'|'delay'>('now');const [globalDelay,setGlobalDelay]=useState(3);const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [gmailConnected,setGmailConnected]=useState<boolean|null>(null);
  const load=()=>fetch('/api/contacts').then(r=>r.json()).then(d=>Array.isArray(d)&&setRows(d));
- useEffect(()=>{load()},[]);
+ useEffect(()=>{load();fetch('/api/settings').then(r=>r.json()).then(d=>setGmailConnected(!!d.gmailConnected)).catch(()=>setGmailConnected(false));},[]);
  async function show(r:Response){const d=await r.json().catch(()=>({}));setMsg(d.message||d.error||'Done.');load();}
  async function add(e:any){e.preventDefault();setBusy(true);await show(await fetch('/api/contacts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...f,sendMode:manualMode,delayDays:manualDelay,sendAt:manualMode==='schedule'?manualAt:''})}));setBusy(false);}
  async function imp(e:any){const file=e.target.files?.[0];if(!file)return;setBusy(true);await show(await fetch('/api/contacts/import',{method:'POST',headers:{'x-file-name':file.name,'Content-Type':file.type||'application/octet-stream'},body:file}));setBusy(false);e.target.value='';}
  async function impSheet(e:any){e.preventDefault();setBusy(true);await show(await fetch('/api/contacts/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sheetUrl})}));setBusy(false);}
  async function send(){
+  if(gmailConnected===false){setMsg('Connect your Gmail first in Settings before sending. Nothing was queued.');return;}
   if(!confirm(`${ready-invalidCount} ready client(s) will be queued. Each client sends at their own timing from the sheet or manual entry; clients without a timing use the default below. Send now?`))return;
   setBusy(true);await show(await fetch('/api/campaign/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gapSeconds:gap,sendMode:globalMode,delayDays:globalDelay})}));setBusy(false);}
  const ready=rows.filter(r=>r.status==='subscribed'&&!r.campaignQueuedAt).length;
@@ -20,9 +21,10 @@ export default function Page(){
   <ol className='list-decimal ml-5 space-y-1'>
    <li>Download the sample sheet, fill it using the dropdowns, and upload it back — or use a Google Sheet / CSV with columns: <b>name, email, type, send_time, delay_days</b></li>
    <li>Set each client's timing in the sheet: choose <b>send_time</b> from the dropdown (Immediately, After 1 day, After 3 days...) or type a custom <b>delay_days</b> number. A date-time such as <b>2026-12-30 18:00</b> (PKT) also works in send_time.</li>
-   <li>Save your Sender Name and Sender Email in <Link className='underline font-semibold' href='/settings'>Settings</Link></li>
+   <li>Connect your Gmail in <Link className='underline font-semibold' href='/settings?setup=gmail#connect-gmail'>Settings</Link> — emails send from your own Gmail, and Send stays blocked until it is connected</li>
    <li>Come back here and press <b>Send</b> — emails go out gradually from the queue</li>
   </ol>
+  {gmailConnected===false&&<section className='card space-y-2 max-w-2xl pop-in' style={{borderColor:'#0052ff'}}><h2 className='font-bold'>Connect your Gmail first</h2><p>Your emails send from your own Gmail. Until you connect it in Settings, the Send button is blocked and nothing will be queued.</p><p><Link className='btn btn-gold' href='/settings?setup=gmail#connect-gmail'>Connect your Gmail in Settings</Link></p></section>}
   {msg&&<p className='card'>{msg}</p>}
   <section className='card space-y-3 max-w-2xl'><h2 className='font-bold'>1) Google Sheet link</h2>
    <form onSubmit={impSheet} className='flex gap-2'><input className='input flex-1' placeholder='https://docs.google.com/spreadsheets/d/...' value={sheetUrl} onChange={e=>setSheetUrl(e.target.value)}/><button className='btn' disabled={busy}>Import Sheet</button></form>
@@ -55,7 +57,8 @@ export default function Page(){
    <label className='flex items-center gap-2'><input type='radio' name='globalMode' checked={globalMode==='now'} onChange={()=>setGlobalMode('now')}/> Send immediately</label>
    <label className='flex items-center gap-2 flex-wrap'><input type='radio' name='globalMode' checked={globalMode==='delay'} onChange={()=>setGlobalMode('delay')}/> Send with delay of
     <input className='input w-20' type='number' min={0} max={365} aria-label='Default delay in days' value={globalDelay} disabled={globalMode!=='delay'} onChange={e=>setGlobalDelay(Number(e.target.value))}/> days</label></div>
-   <button className='btn text-lg px-8 py-3' disabled={busy||ready-invalidCount===0} onClick={send}>▶ Send Emails</button>
+   <button className='btn text-lg px-8 py-3' disabled={busy||gmailConnected!==true||ready-invalidCount===0} onClick={send}>▶ Send Emails</button>
+   {gmailConnected===false&&<p className='text-sm'>Send is blocked: <Link className='underline font-semibold' href='/settings?setup=gmail#connect-gmail'>connect your Gmail in Settings</Link> first.</p>}
   </section>
   <div className='card'><h2 className='font-bold mb-2'>Clients ({rows.length})</h2>
    {rows.map(r=><p key={r.id} className='py-1 border-b border-slate-100 break-words'>{r.name} — {r.email} — type: {r.emailType} — <b>{timing(r)}</b> — {r.status}{r.campaignQueuedAt?' — queued ✓':' — ready'}</p>)}

@@ -19,6 +19,7 @@ export async function POST(req:Request){const s=await getSession();if(!s)return 
  const user=await db.user.findUnique({where:{id:s.userId}});
  if(!user||!(await isEmailVerified(user)))return NextResponse.json({error:'Please verify your email before sending campaigns. Check your inbox for the verification link, or resend it from your dashboard.'},{status:403});
  const ws=await db.workspace.findUnique({where:{id:s.workspaceId}});
+ if(!(ws as any)?.gmailEmail||!(ws as any)?.gmailAppPasswordEncrypted)return NextResponse.json({error:'Connect your Gmail first in Settings before sending. Your emails send from your own Gmail, so nothing was queued.',code:'GMAIL_NOT_CONNECTED',settingsUrl:'/settings?setup=gmail#connect-gmail'},{status:403});
  if(!ws?.businessName||!ws?.fromEmail)return NextResponse.json({error:'Please save your Sender Name and Sender Email in Settings first.'},{status:400});
  // campaignQueuedAt is the idempotency guard: already-queued clients are
  // never queued again by a duplicate Send press.
